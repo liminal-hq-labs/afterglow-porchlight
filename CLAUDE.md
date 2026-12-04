@@ -4,7 +4,7 @@ A summary of [AGENTS.md](AGENTS.md), which is canonical. Keep the two in sync.
 
 ## What this is
 
-{{PROJECT_TITLE}} is a Liminal HQ Labs experiment: {{PROJECT_DESCRIPTION}}. Experimental, so anything may change. Behaviour lives in `SPEC.md`, decisions in `docs/decisions.md`.
+Afterglow Porchlight is a Liminal HQ Labs experiment: a small welcome program for Afterglow for ReactOS: what changed and where the settings are. Experimental, so anything may change. Behaviour lives in `SPEC.md`, decisions in `docs/decisions.md`.
 
 ## Rules to remember
 
