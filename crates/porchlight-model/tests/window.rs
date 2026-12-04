@@ -182,4 +182,9 @@ fn play_scripts() {
 	);
 	assert!(parse_play("action:x").is_err());
 	assert_eq!(Switches::parse_text("x").play, None);
+	assert_eq!(
+		Switches::parse_text("x /play next /playms 9000").play_ms,
+		Some(9000)
+	);
+	assert_eq!(Switches::parse_text("x /playms 1").play_ms, Some(200));
 }

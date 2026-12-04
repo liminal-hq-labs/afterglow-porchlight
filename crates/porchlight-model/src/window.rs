@@ -157,6 +157,8 @@ pub struct Switches {
 	pub no_animation: bool,
 	/// `/play STEPS`: press the buttons named in the steps, one every half second, for tests (see [`parse_play`]).
 	pub play: Option<String>,
+	/// `/playms MS`: the time between `/play` steps, 700 ms when absent. A slow machine needs seconds for a settings window to open.
+	pub play_ms: Option<u32>,
 	/// `/countpages`: exit with the number of pages read, for tests of a remix's pages file.
 	pub count_pages: bool,
 }
@@ -179,6 +181,12 @@ impl Switches {
 				"/selftest" => switches.selftest = true,
 				"/noanim" => switches.no_animation = true,
 				"/countpages" => switches.count_pages = true,
+				"/playms" => {
+					switches.play_ms = words
+						.peek()
+						.and_then(|next| next.parse::<u32>().ok())
+						.map(|ms| ms.clamp(200, 60_000))
+				}
 				"/play" => switches.play = words.peek().map(|next| String::from(*next)),
 				"/autoplay" => {
 					switches.autoplay_ms = words

@@ -52,6 +52,9 @@ pub struct App {
 	/// The steps of a `/play` script and how many have run.
 	play: Vec<PlayStep>,
 	played: usize,
+	/// True while a `/play` script has steps left: Esc and the window's own close are then ignored, so a key meant for a settings window
+	/// that has not opened yet cannot close the tour under test.
+	playing: bool,
 }
 
 /// An RGB colour as the 0x00BBGGRR the GDI wants.
@@ -186,6 +189,7 @@ pub fn new_app(pages: Pages, folder: Option<String>, switches: Switches, first_p
 		shown: Vec::new(),
 		play: Vec::new(),
 		played: 0,
+		playing: false,
 	})
 }
 
@@ -554,9 +558,19 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 				}
 				if let Some(script) = app.switches.play.as_deref() {
 					app.play = parse_play(script).unwrap_or_default();
-					sys::SetTimer(window, TIMER_PLAY, PLAY_MS, core::ptr::null());
+					app.playing = !app.play.is_empty();
+					sys::SetTimer(window, TIMER_PLAY, app.switches.play_ms.unwrap_or(PLAY_MS), core::ptr::null());
 				}
 			}
+			0
+		}
+		sys::WM_CLOSE
+			if {
+				let app = app_of(window);
+				// SAFETY: the live state of this window, when there is one.
+				!app.is_null() && unsafe { (*app).playing }
+			} =>
+		{
 			0
 		}
 		sys::WM_PAINT => {
@@ -589,6 +603,7 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 					Some(PlayStep::Close) => close(window),
 					// A script that does not end in `close` leaves the window open, so a test can look at it or wait on a box.
 					None => {
+						app.playing = false;
 						// SAFETY: stops this window's own timer.
 						unsafe { sys::KillTimer(window, TIMER_PLAY) };
 					}
@@ -661,7 +676,9 @@ pub fn run_loop(window: Handle) {
 							continue;
 						}
 						sys::VK_ESCAPE => {
-							close(window);
+							if !(*app).playing {
+								close(window);
+							}
 							continue;
 						}
 						sys::VK_F1 => {

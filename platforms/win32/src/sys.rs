@@ -47,6 +47,7 @@ pub const MB_ICONINFORMATION: u32 = 0x40;
 // Messages.
 pub const WM_CREATE: u32 = 0x0001;
 pub const WM_DESTROY: u32 = 0x0002;
+pub const WM_CLOSE: u32 = 0x0010;
 pub const WM_SETFONT: u32 = 0x0030;
 pub const WM_PAINT: u32 = 0x000F;
 pub const WM_ERASEBKGND: u32 = 0x0014;

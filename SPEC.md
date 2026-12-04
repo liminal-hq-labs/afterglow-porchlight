@@ -74,7 +74,7 @@ when = "exists:%SystemRoot%\\system32\\desk.cpl"
 
 **Command line of `porchlight-pages`.** `check FILE [--json] [--deny-warnings] [--system-root PATH]` and `describe FILE`. Exit codes: 0 fine, 1 problems (a warning counts with `--deny-warnings`), 2 usage or an unreadable file.
 
-**Command line of `AGPORCH.EXE`.** `/startup` (the automatic start, with the opt-outs above), and for tests `/selftest` (open, wait 400 ms, exit 0; with `/startup`, a skipped start exits 10), `/autoplay MS` (step through the pages and exit), `/play STEPS` (`next`, `back`, `check`, `close`, `action:N` separated by commas, half a second apart) and `/countpages` (exit with the number of pages read). `/noanim` is read and does nothing yet. Exit codes: 0 fine, 3 the embedded pages did not read, 4 no window, 10 a skipped start under `/selftest`, or the page count under `/countpages`.
+**Command line of `AGPORCH.EXE`.** `/startup` (the automatic start, with the opt-outs above), and for tests `/selftest` (open, wait 400 ms, exit 0; with `/startup`, a skipped start exits 10), `/autoplay MS` (step through the pages and exit), `/play STEPS` (`next`, `back`, `check`, `close`, `action:N` separated by commas, 700 ms apart or `/playms MS` apart; Esc and the window's close are ignored until the steps run out) and `/countpages` (exit with the number of pages read). `/noanim` is read and does nothing yet. Exit codes: 0 fine, 3 the embedded pages did not read, 4 no window, 10 a skipped start under `/selftest`, or the page count under `/countpages`.
 
 ## Settings and defaults
 
