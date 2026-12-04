@@ -7,5 +7,5 @@ prefix = "WLC"
 first = 25
 last = 30
 owner = "window"
-status = "reserved"
+status = "in use"
 source = "docs/decisions.md"

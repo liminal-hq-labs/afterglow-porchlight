@@ -32,13 +32,13 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 
 **Start.** At start the program reads the tour: `%SystemRoot%\Afterglow\Porchlight\pages.<locale>.toml`, then `pages.toml` in the same folder, else the pages embedded in the program (WLC-7). A file that does not read is ignored and the embedded pages show. With `/startup` it first exits silently when the machine switch `Autostart` is `0`, when `HKLM\SYSTEM\CurrentControlSet\Control\MiniNT` exists (the live disc), or in safe mode; started from the Start menu it always shows. A second start brings the first window forward (WLC-9).
 
-**Window.** One fixed-size window, client area 640 × 440 at 96 DPI, scaled at 120 DPI. A left band with art and "Step n of m", the page title, the body, up to six action rows, and at the bottom "Show this at startup", Back, Next and Close. Everything works by keyboard: Tab and Shift+Tab, Enter, Alt+N and Alt+B, Page Down and Page Up between pages, Esc to close. The window title is the tour's `title`, a dash and the page title.
+**Window.** One fixed-size window, client area 640 × 440 at 96 DPI, scaled at 120 DPI, centred on the screen. A left band with placeholder art, "Step n of N" and a square for each page; the page title in Trebuchet MS 14 pt bold; the body in Tahoma 8 pt, with lines that start with a dash as bullets; up to six action buttons in two columns; and a bar with "Show this at startup", Back, Next and Close. Everything works by keyboard: Tab and Shift+Tab (the actions, the box, Back, Next, Close), Enter, Alt+B, Alt+N, Alt+C and Alt+S, Page Down and Page Up between pages, Esc to close, F1 for the keys. The window title is the tour's `title`, a dash and the page title (just the title on the first page, whose title is the same).
 
 **Actions.** An action runs a program with arguments through `CreateProcessW`. A bare name is looked up in `%SystemRoot%\system32`; a path must be inside `%SystemRoot%` or the pages file's folder unless the tour says `allow_external_run = true` (a remix's own app folder). `when` hides a row: `exists:PATH`, `not-exists:PATH`, `live` or `installed`, and nothing more. Paths expand environment variables.
 
 **Startup.** The per-user `Run` value `AfterglowPorchlight` is the single truth for "Show this at startup" (WLC-8). Unticking deletes it, ticking writes it back, and `LastPage` under `HKCU\Software\Liminal HQ\Afterglow Porchlight` reopens the tour where the person left it.
 
-**What is built so far.** The model, the schema, the checker and a first-light window that reads the embedded tour and draws its first page. The paged window, the actions, the images, the autostart switches and the animation are not built yet (see `docs/plan.md`).
+**What is built so far.** The model, the schema, the checker, the paged window with its buttons and keys, the actions, the "Show this at startup" box and the machine, live-disc and safe-mode switches. The images, the band's real art, the animation, high contrast and a second language are not built yet (see `docs/plan.md`). Everything has run under Wine; ReactOS is recorded in the frames folder of the Afterglow fork's journey notes, not here.
 
 ## Interfaces
 
@@ -74,7 +74,7 @@ when = "exists:%SystemRoot%\\system32\\desk.cpl"
 
 **Command line of `porchlight-pages`.** `check FILE [--json] [--deny-warnings] [--system-root PATH]` and `describe FILE`. Exit codes: 0 fine, 1 problems (a warning counts with `--deny-warnings`), 2 usage or an unreadable file.
 
-**Command line of `AGPORCH.EXE`.** `/startup` (the automatic start, with the opt-outs above), `/selftest` (open, wait 400 ms, exit 0), later `/shot DIR`, `/dump`, `/play SCRIPT` and `/noanim` for tests. Exit codes: 0 fine, 3 the pages did not read, 4 no window.
+**Command line of `AGPORCH.EXE`.** `/startup` (the automatic start, with the opt-outs above), and for tests `/selftest` (open, wait 400 ms, exit 0; with `/startup`, a skipped start exits 10), `/autoplay MS` (step through the pages and exit), `/play STEPS` (`next`, `back`, `check`, `close`, `action:N` separated by commas, half a second apart) and `/countpages` (exit with the number of pages read). `/noanim` is read and does nothing yet. Exit codes: 0 fine, 3 the embedded pages did not read, 4 no window, 10 a skipped start under `/selftest`, or the page count under `/countpages`.
 
 ## Settings and defaults
 
@@ -92,6 +92,6 @@ The program reads its own pages and the registry values above and writes only it
 
 ## Limits
 
-- Code at most 96 KiB, the whole program with its pages and art at most 640 KiB (the check script holds the first until the art is in).
+- The whole program at most 128 KiB until the art is in, and 640 KiB after (WLC-19).
 - The program has no writable data section: state lives on the heap and in window data.
-- Fonts, DPI and high contrast follow the plan; none of it is built yet.
+- High contrast follows the plan and is not built yet. At 120 DPI the window is 800 × 550, which does not fit an 800 × 600 screen with its frame; such a screen is at 96.

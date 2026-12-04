@@ -246,3 +246,6 @@ jobs:
 
       - name: Run it under Wine
         run: bash scripts/smoke-wine.sh
+
+      - name: Press its buttons under Wine
+        run: bash scripts/test-wine.sh
