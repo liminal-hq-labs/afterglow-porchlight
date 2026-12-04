@@ -114,3 +114,37 @@ pub fn message(window: sys::Handle, text: &str, caption: &str, kind: u32) {
 	// SAFETY: NUL-terminated strings.
 	unsafe { sys::MessageBoxW(window, text.as_ptr(), caption.as_ptr(), kind) };
 }
+
+/// The full paths of the files in a folder that match a pattern such as `pages*.toml`, sorted by name. Empty when the folder is not there.
+pub fn list_files(folder: &str, pattern: &str) -> Vec<String> {
+	let search = utf16z(&alloc::format!("{folder}\\{pattern}"));
+	let mut data: sys::FindData = sys::FindData {
+		attributes: 0,
+		times: [0; 6],
+		size_high: 0,
+		size_low: 0,
+		reserved: [0; 2],
+		name: [0; 260],
+		alternate: [0; 14],
+	};
+	let mut names = Vec::new();
+	// SAFETY: a NUL-terminated pattern and a find-data record of the right layout; the search is closed at the end.
+	unsafe {
+		let find = sys::FindFirstFileW(search.as_ptr(), &mut data);
+		if find == sys::INVALID_HANDLE_VALUE {
+			return names;
+		}
+		loop {
+			let length = data.name.iter().position(|&unit| unit == 0).unwrap_or(data.name.len());
+			if data.attributes & 0x10 == 0 {
+				names.push(alloc::format!("{folder}\\{}", from_utf16(&data.name[..length])));
+			}
+			if sys::FindNextFileW(find, &mut data) == 0 {
+				break;
+			}
+		}
+		sys::FindClose(find);
+	}
+	names.sort();
+	names
+}

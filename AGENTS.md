@@ -104,6 +104,7 @@ Use `#` comments for shell, YAML, TOML and Dockerfiles, and an XML comment for S
 - `bash scripts/check-banner.sh` — hero banner rules and text fit (needs `xmllint`, `rsvg-convert`, `python3` and Chromium; `--shots DIR` writes frames to look at)
 - `python3 scripts/check-ids.py` and `python3 -m unittest discover -s scripts/tests` — decision ids and their tests
 - `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` — the host crates (a test needs network once, to fetch the `toml` and `serde_json` crates)
+- `python3 art/render_icons.py --check` — the icon masters, `agporch.ico` and `art/SUMS` (needs `rsvg-convert` and Pillow; `python3 art/render_icons.py` writes them again, and `--options DIR` writes the three options' icons)
 - `bash platforms/win32/build.sh clippy`, `bash platforms/win32/build.sh`, `bash platforms/win32/check.sh`, `bash scripts/repro-win32.sh`, `bash scripts/smoke-wine.sh` and `bash scripts/test-wine.sh` — the ReactOS program
 - `docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"` — markdown
 - `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable scripts/*.sh` — shell scripts
@@ -124,8 +125,9 @@ README.md SPEC.md AGENTS.md CLAUDE.md LICENSE-APACHE LICENSE-MIT
 .editorconfig .gitattributes .markdownlint.jsonc .gitignore rustfmt.toml rust-toolchain.toml Cargo.toml
 assets/        hero banner
 crates/        porchlight-model (no_std page model) and porchlight-pages (the host checker)
-pages/         the tours: afterglow/pages.en-CA.toml
+pages/         the tours: afterglow/pages.en.toml
 schema/        pages.schema.json, the pages file contract
+art/           the icon: masters and renderer (`gen_icons.py`, `render_icons.py`), the golden `SUMS`, `contact_sheet.py` for review
 platforms/     win32: the ReactOS program, its own workspace, target, linker settings, build and check scripts
 docs/          decisions, ids (the decision-id registry), plan and project notes
 scripts/       header check, banner check, decision-id check and next-id.sh, repro and Wine smoke scripts

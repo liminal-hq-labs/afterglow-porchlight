@@ -25,7 +25,8 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 | `porchlight-model` | `crates/porchlight-model` | `no_std` with `alloc`: the TOML subset parser, the page types, `when` conditions, lints and `describe()`. The program and the checker both use it |
 | `porchlight-pages` | `crates/porchlight-pages` | The host command that validates, lints and describes a pages file |
 | The schema | `schema/pages.schema.json` | The contract of a pages file (JSON Schema, draft 2020-12), vendored by the Remix Builder |
-| The Afterglow tour | `pages/afterglow/pages.en-CA.toml` | The eight pages the program ships with |
+| The Afterglow tour | `pages/afterglow/pages.en.toml`, `pages.fr.toml` | The eight pages the program ships with, in English and a draft of Canadian French |
+| The icon | `art/` | The masters (`gen_icons.py`), the renderer and check (`render_icons.py`) and `platforms/win32/res/agporch.ico` |
 | `AGPORCH.EXE` | `platforms/win32` | The ReactOS program: its own workspace, `no_std`, Pentium, Unicode Win32, built reproducibly |
 
 ## Behaviour
@@ -38,17 +39,24 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 
 **Startup.** The per-user `Run` value `AfterglowPorchlight` is the single truth for "Show this at startup" (WLC-8). Unticking deletes it, ticking writes it back, and `LastPage` under `HKCU\Software\Liminal HQ\Afterglow Porchlight` reopens the tour where the person left it.
 
-**What is built so far.** The model, the schema, the checker, the paged window with its buttons and keys, the actions, the "Show this at startup" box and the machine, live-disc and safe-mode switches. The images, the band's real art, the animation, high contrast and a second language are not built yet (see `docs/plan.md`). Everything has run under Wine; ReactOS is recorded in the frames folder of the Afterglow fork's journey notes, not here.
+**Languages.** A tour is one pages file per language (WLC-30). The language list in the band shows only when there is more than one file, in each language's own name. The program shows the saved language, else the one that fits the system's, else English. The chrome words (Back, Next, Close, the startup box, "Step n of N", the list's label) come from the file's `[welcome]` table. A remix's files in `%SystemRoot%\Afterglow\Porchlight\` replace the shipped English and French.
+
+**Art.** The band is the Dusk landscape drawn in code (sky, stars, glow, sun, two hills; WLC-31). The program's icon, 16, 32 and 48 px, is the Afterglow-language icon of `art/` (WLC-32): in the title bar, the taskbar and Explorer, and what the Start menu shortcut's `AGPORCH.EXE,0` picks.
+
+**What is built so far.** The model, the schema, the checker, the paged window with its buttons and keys, the actions, the "Show this at startup" box and the machine, live-disc and safe-mode switches. The images, the animation and high contrast are not built yet; the French file is a draft (see `docs/plan.md`). Everything has run under Wine; ReactOS is recorded in the frames folder of the Afterglow fork's journey notes, not here.
 
 ## Interfaces
 
-**Pages file.** TOML, a strict subset: tables, arrays of tables, basic and literal strings (including `"""` and `'''` blocks), integers and booleans, and `#` comments. Arrays, inline tables, floats, dates, and dotted or quoted keys are refused with their line. Every table is closed: an unknown key is an error.
+**Pages file.** One file per language, TOML, a strict subset: tables, arrays of tables, basic and literal strings (including `"""` and `'''` blocks), integers and booleans, and `#` comments. Arrays, inline tables, floats, dates, and dotted or quoted keys are refused with their line. Every table is closed: an unknown key is an error.
 
 ```toml
 schema = 1
 [welcome]
 title = "Welcome to Afterglow"
 product = "Afterglow for ReactOS"
+language = "en"                 # with language_name; needed in every file when there is more than one
+language_name = "English"
+# back, next, close, startup, step ("Step {n} of {total}") and language_label: the words around the pages
 # allow_external_run = false
 
 [[page]]
@@ -74,7 +82,7 @@ when = "exists:%SystemRoot%\\system32\\desk.cpl"
 
 **Command line of `porchlight-pages`.** `check FILE [--json] [--deny-warnings] [--system-root PATH]` and `describe FILE`. Exit codes: 0 fine, 1 problems (a warning counts with `--deny-warnings`), 2 usage or an unreadable file.
 
-**Command line of `AGPORCH.EXE`.** `/startup` (the automatic start, with the opt-outs above), and for tests `/selftest` (open, wait 400 ms, exit 0; with `/startup`, a skipped start exits 10), `/autoplay MS` (step through the pages and exit), `/play STEPS` (`next`, `back`, `check`, `close`, `action:N` separated by commas, 700 ms apart or `/playms MS` apart; Esc and the window's close are ignored until the steps run out) and `/countpages` (exit with the number of pages read). `/noanim` is read and does nothing yet. Exit codes: 0 fine, 3 the embedded pages did not read, 4 no window, 10 a skipped start under `/selftest`, or the page count under `/countpages`.
+**Command line of `AGPORCH.EXE`.** `/startup` (the automatic start, with the opt-outs above), and for tests `/selftest` (open, wait 400 ms, exit 0; with `/startup`, a skipped start exits 10), `/autoplay MS` (step through the pages and exit), `/play STEPS` (`next`, `back`, `check`, `close`, `action:N` separated by commas, 700 ms apart or `/playms MS` apart; Esc and the window's close are ignored until the steps run out) and `/countpages` (exit with the number of pages read) and `/countlanguages` (the number of language files). `/noanim` is read and does nothing yet. Exit codes: 0 fine, 3 the embedded pages did not read, 4 no window, 10 a skipped start under `/selftest`, or the page count under `/countpages`.
 
 ## Settings and defaults
 
@@ -83,6 +91,7 @@ when = "exists:%SystemRoot%\\system32\\desk.cpl"
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` `AfterglowPorchlight` | Present on a fresh install of the Afterglow disc | Starts the tour at each logon until it is unticked or deleted |
 | `HKLM\Software\Liminal HQ\Afterglow Porchlight` `Autostart` | Absent (automatic start allowed) | `0` stops every automatic start on the machine; the Start menu entry still works |
 | `HKCU\Software\Liminal HQ\Afterglow Porchlight` `LastPage` | Absent | The page to reopen at |
+| `HKCU\Software\Liminal HQ\Afterglow Porchlight` `Language` | Absent (the system's language) | The tag of the language file the person chose |
 | The fork's build switch `AFTERGLOW_PORCHLIGHT` | `autostart` | `autostart`, `menu` (the program and its Start menu entry, no `Run` value) or `off` (nothing) |
 | A remix recipe's `[porchlight]` table | Per pattern | `enabled`, `autostart` and `pages` (a folder of pages and images copied to `%SystemRoot%\Afterglow\Porchlight\`) |
 
@@ -92,6 +101,6 @@ The program reads its own pages and the registry values above and writes only it
 
 ## Limits
 
-- The whole program at most 128 KiB until the art is in, and 640 KiB after (WLC-19).
+- The whole program at most 160 KiB until the images are in, and 640 KiB after (WLC-19).
 - The program has no writable data section: state lives on the heap and in window data.
 - High contrast follows the plan and is not built yet. At 120 DPI the window is 800 × 550, which does not fit an 800 × 600 screen with its frame; such a screen is at 96.

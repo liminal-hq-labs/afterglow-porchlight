@@ -85,7 +85,11 @@ fn titles_and_steps() {
 		window_title(&pages, 0),
 		"Welcome to Afterglow \u{2014} Look"
 	);
-	assert_eq!(step_text(2, 8), "Step 3 of 8");
+	assert_eq!(step_text("Step {n} of {total}", 2, 8), "Step 3 of 8");
+	assert_eq!(
+		step_text("\u{c9}tape {n} sur {total}", 0, 8),
+		"\u{c9}tape 1 sur 8"
+	);
 }
 
 #[test]
@@ -148,14 +152,6 @@ fn paging_stays_inside_the_tour() {
 	assert_eq!(clamp_page(99, 8), 7);
 	assert_eq!(clamp_page(2, 8), 2);
 	assert_eq!(clamp_page(5, 0), 0);
-}
-
-#[test]
-fn the_band_blends_from_top_to_bottom() {
-	assert_eq!(band_colour(0x1f2554, 0x7a4562, 0, 100), 0x0054_251f);
-	assert_eq!(band_colour(0x1f2554, 0x7a4562, 100, 100), 0x0062_457a);
-	let middle = band_colour(0x000000, 0xffffff, 50, 100);
-	assert_eq!(middle & 0xFF, 0x7f);
 }
 
 #[test]

@@ -115,9 +115,11 @@ pub fn window_title(pages: &Pages, index: usize) -> String {
 	title_for(&pages.welcome.title, &pages.pages[index].title)
 }
 
-/// "Step n of N" for the band.
-pub fn step_text(index: usize, total: usize) -> String {
-	alloc::format!("Step {} of {}", index + 1, total)
+/// "Step n of N" for the band, in the tour's own words: `{n}` and `{total}` in the template become the numbers.
+pub fn step_text(template: &str, index: usize, total: usize) -> String {
+	template
+		.replace("{n}", &alloc::format!("{}", index + 1))
+		.replace("{total}", &alloc::format!("{total}"))
 }
 
 /// The command line of an action: the program quoted, then its arguments as written (already expanded).
@@ -161,6 +163,8 @@ pub struct Switches {
 	pub play_ms: Option<u32>,
 	/// `/countpages`: exit with the number of pages read, for tests of a remix's pages file.
 	pub count_pages: bool,
+	/// `/countlanguages`: exit with the number of language files read.
+	pub count_languages: bool,
 }
 
 impl Switches {
@@ -181,6 +185,7 @@ impl Switches {
 				"/selftest" => switches.selftest = true,
 				"/noanim" => switches.no_animation = true,
 				"/countpages" => switches.count_pages = true,
+				"/countlanguages" => switches.count_languages = true,
 				"/playms" => {
 					switches.play_ms = words
 						.peek()
@@ -219,17 +224,6 @@ pub fn previous_page(index: usize) -> usize {
 /// A page index read from the registry, kept inside the tour.
 pub fn clamp_page(saved: u32, total: usize) -> usize {
 	(saved as usize).min(total.saturating_sub(1))
-}
-
-/// Colour of the band at a row, as `0x00BBGGRR`: a vertical blend from `top` to `bottom` (each `0xRRGGBB`), `row` of `rows`.
-pub fn band_colour(top: u32, bottom: u32, row: i32, rows: i32) -> u32 {
-	let rows = rows.max(1);
-	let mix = |shift: u32| {
-		let a = ((top >> shift) & 0xFF) as i32;
-		let b = ((bottom >> shift) & 0xFF) as i32;
-		(a + (b - a) * row / rows) as u32
-	};
-	(mix(0) << 16) | (mix(8) << 8) | mix(16)
 }
 
 /// One step of a `/play` script.

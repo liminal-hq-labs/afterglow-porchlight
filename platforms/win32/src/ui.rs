@@ -15,12 +15,17 @@ use crate::sys::{self, Handle};
 use crate::util::{message, utf16, utf16z};
 use crate::{actions, startup};
 
+/// The id of the icon group in the program's resources (`build.rs` writes it from `res/agporch.ico`).
+const ICON_GROUP: usize = 1;
 pub const CLASS_NAME: &str = "LiminalHQ.AfterglowPorchlight";
 
 const ID_BACK: usize = 101;
 const ID_NEXT: usize = 102;
 const ID_CLOSE: usize = 103;
 const ID_CHECK: usize = 104;
+const ID_LANG: usize = 105;
+/// Posted to the window when a language is picked, so the list is not destroyed from inside its own notification.
+const WM_LANGUAGE: u32 = sys::WM_APP + 1;
 const ID_ACTION: usize = 200;
 const TIMER_SELFTEST: usize = 1;
 const TIMER_AUTOPLAY: usize = 2;
@@ -28,16 +33,17 @@ const TIMER_PLAY: usize = 3;
 const PLAY_MS: u32 = 700;
 pub const SELFTEST_MS: u32 = 400;
 
-// Dusk, as in Afterglow's style: the band runs from navy to the rose of the caption gradient. Colours are 0xRRGGBB here.
-const BAND_TOP: u32 = 0x1f2554;
-const BAND_BOTTOM: u32 = 0x7a4562;
+// Colours of the page dots, as 0xRRGGBB.
 const GOLD: u32 = 0xffaa40;
 const CREAM: u32 = 0xfff3de;
 const DIM: u32 = 0x523d6c;
 
 /// Everything the window needs. It lives on the heap and the window keeps a pointer to it, because the program has no writable statics.
 pub struct App {
+	/// The tour in the language on show, and every language there is (the language list shows when there is more than one).
 	pub pages: Pages,
+	sets: Vec<Pages>,
+	lang: usize,
 	/// The folder the pages file came from, when it is not the embedded one.
 	pub folder: Option<String>,
 	pub switches: Switches,
@@ -52,6 +58,8 @@ pub struct App {
 	/// The steps of a `/play` script and how many have run.
 	play: Vec<PlayStep>,
 	played: usize,
+	/// The art of the left band at this DPI, as 0x00RRGGBB.
+	band: Vec<u32>,
 	/// True while a `/play` script has steps left: Esc and the window's own close are then ignored, so a key meant for a settings window
 	/// that has not opened yet cannot close the tour under test.
 	playing: bool,
@@ -116,6 +124,10 @@ pub fn create(app: Box<App>) -> Handle {
 	app.dpi = dpi;
 	app.body_font = font(8, sys::FW_NORMAL, "Tahoma", dpi);
 	app.title_font = font(14, sys::FW_BOLD, "Trebuchet MS", dpi);
+	app.band = porchlight_model::art::band(
+		window::scale(window::BAND_WIDTH, dpi) as usize,
+		window::scale(window::CLIENT_HEIGHT, dpi) as usize,
+	);
 	let title = utf16z(&window::window_title(&app.pages, app.index));
 	let state = Box::into_raw(app);
 	// SAFETY: plain Win32 calls with NUL-terminated strings and structures of the right layout; `state` stays valid until WM_DESTROY.
@@ -128,12 +140,26 @@ pub fn create(app: Box<App>) -> Handle {
 			class_extra: 0,
 			window_extra: 0,
 			instance,
-			icon: sys::NULL,
+			icon: sys::LoadImageW(
+				instance,
+				ICON_GROUP as *const u16,
+				sys::IMAGE_ICON,
+				sys::GetSystemMetrics(sys::SM_CXICON),
+				sys::GetSystemMetrics(sys::SM_CYICON),
+				0,
+			),
 			cursor: sys::LoadCursorW(sys::NULL, sys::IDC_ARROW as *const u16),
 			background: (sys::COLOR_BTNFACE + 1) as Handle,
 			menu: core::ptr::null(),
 			class_name: class_name.as_ptr(),
-			small_icon: sys::NULL,
+			small_icon: sys::LoadImageW(
+				instance,
+				ICON_GROUP as *const u16,
+				sys::IMAGE_ICON,
+				sys::GetSystemMetrics(sys::SM_CXSMICON),
+				sys::GetSystemMetrics(sys::SM_CYSMICON),
+				0,
+			),
 		};
 		if sys::RegisterClassExW(&class) == 0 {
 			drop(Box::from_raw(state));
@@ -176,9 +202,11 @@ pub fn create(app: Box<App>) -> Handle {
 }
 
 /// A new `App` for `create`.
-pub fn new_app(pages: Pages, folder: Option<String>, switches: Switches, first_page: usize) -> Box<App> {
+pub fn new_app(sets: Vec<Pages>, lang: usize, folder: Option<String>, switches: Switches, first_page: usize) -> Box<App> {
 	Box::new(App {
-		pages,
+		pages: sets[lang].clone(),
+		sets,
+		lang,
 		folder,
 		switches,
 		index: first_page,
@@ -189,6 +217,7 @@ pub fn new_app(pages: Pages, folder: Option<String>, switches: Switches, first_p
 		shown: Vec::new(),
 		play: Vec::new(),
 		played: 0,
+		band: Vec::new(),
 		playing: false,
 	})
 }
@@ -285,12 +314,18 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		);
 		app.children.push(handle);
 	}
+	let (startup_text, back_text, next_text, close_text) = (
+		String::from(app.pages.welcome.startup_text()),
+		String::from(app.pages.welcome.back_text()),
+		String::from(app.pages.welcome.next_text()),
+		String::from(app.pages.welcome.close_text()),
+	);
 	let [back, next, close] = window::bar_buttons();
 	let check = child(
 		app,
 		window,
 		"BUTTON",
-		"&Show this at startup",
+		&startup_text,
 		sys::WS_TABSTOP | sys::BS_AUTOCHECKBOX,
 		window::checkbox(),
 		ID_CHECK,
@@ -299,7 +334,7 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		app,
 		window,
 		"BUTTON",
-		"&Back",
+		&back_text,
 		sys::WS_TABSTOP | sys::BS_PUSHBUTTON,
 		back,
 		ID_BACK,
@@ -308,7 +343,7 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		app,
 		window,
 		"BUTTON",
-		"&Next",
+		&next_text,
 		sys::WS_TABSTOP | sys::BS_DEFPUSHBUTTON,
 		next,
 		ID_NEXT,
@@ -317,12 +352,41 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		app,
 		window,
 		"BUTTON",
-		"&Close",
+		&close_text,
 		sys::WS_TABSTOP | sys::BS_PUSHBUTTON,
 		close,
 		ID_CLOSE,
 	);
 	app.children.extend([check, back, next, close]);
+	if app.sets.len() > 1 {
+		let names: Vec<String> = app
+			.sets
+			.iter()
+			.map(|set| set.welcome.language_name.clone().unwrap_or_else(|| String::from("?")))
+			.collect();
+		let combo = child(
+			app,
+			window,
+			"COMBOBOX",
+			"",
+			sys::WS_TABSTOP | sys::WS_VSCROLL | sys::CBS_DROPDOWNLIST,
+			Box2 {
+				x: 16,
+				y: 122,
+				width: window::BAND_WIDTH - 32,
+				height: 150,
+			},
+			ID_LANG,
+		);
+		for name in &names {
+			let name = utf16z(name);
+			// SAFETY: a NUL-terminated string for the list to copy.
+			unsafe { sys::SendMessageW(combo, sys::CB_ADDSTRING, 0, name.as_ptr() as isize) };
+		}
+		// SAFETY: the list was just made.
+		unsafe { sys::SendMessageW(combo, sys::CB_SETCURSEL, app.lang, 0) };
+		app.children.push(combo);
+	}
 	app.shown = visible;
 	// SAFETY: the handles were just made.
 	unsafe {
@@ -365,43 +429,37 @@ fn paint(app: &App, window: Handle) {
 		let band = px(app, window::BAND_WIDTH);
 		let height = px(app, window::CLIENT_HEIGHT);
 		let bar_top = px(app, window::CLIENT_HEIGHT - window::BAR_HEIGHT);
-		// The band: a vertical blend in strips.
-		let strips = 48;
-		for strip in 0..strips {
-			let rect = sys::Rect {
-				left: 0,
-				top: height * strip / strips,
-				right: band,
-				bottom: height * (strip + 1) / strips + 1,
-			};
-			let brush = sys::CreateSolidBrush(window::band_colour(BAND_TOP, BAND_BOTTOM, strip, strips - 1));
-			sys::FillRect(dc, &rect, brush);
-			sys::DeleteObject(brush);
-		}
-		// A placeholder for the art: a sun on the horizon.
-		let brush = sys::CreateSolidBrush(colour(GOLD));
-		let old = sys::SelectObject(dc, brush);
-		let pen = sys::SelectObject(dc, sys::GetStockObject(8));
-		let radius = px(app, 36);
-		sys::Ellipse(
-			dc,
-			band / 2 - radius,
-			height - px(app, 150) - radius,
-			band / 2 + radius,
-			height - px(app, 150) + radius,
-		);
-		sys::SelectObject(dc, pen);
-		sys::SelectObject(dc, old);
-		sys::DeleteObject(brush);
-		let horizon = sys::Rect {
-			left: 0,
-			top: height - px(app, 150),
-			right: band,
-			bottom: height,
+		// The band: the Dusk landscape, drawn in code once for the screen's DPI.
+		let info = sys::BitmapInfoHeader {
+			size: core::mem::size_of::<sys::BitmapInfoHeader>() as u32,
+			width: band,
+			height: -height,
+			planes: 1,
+			bit_count: 32,
+			compression: sys::BI_RGB,
+			size_image: 0,
+			x_pels: 0,
+			y_pels: 0,
+			colours_used: 0,
+			colours_important: 0,
 		};
-		let ground = sys::CreateSolidBrush(colour(0x14183a));
-		sys::FillRect(dc, &horizon, ground);
-		sys::DeleteObject(ground);
+		if app.band.len() == (band * height) as usize {
+			sys::StretchDIBits(
+				dc,
+				0,
+				0,
+				band,
+				height,
+				0,
+				0,
+				band,
+				height,
+				app.band.as_ptr().cast(),
+				&info,
+				sys::DIB_RGB_COLORS,
+				sys::SRCCOPY,
+			);
+		}
 		// The band's words and the page dots.
 		sys::SetBkMode(dc, sys::TRANSPARENT);
 		sys::SetTextColor(dc, colour(CREAM));
@@ -421,7 +479,11 @@ fn paint(app: &App, window: Handle) {
 			sys::DT_SINGLELINE | sys::DT_NOPREFIX,
 		);
 		sys::SelectObject(dc, app.body_font);
-		let step = utf16(&window::step_text(app.index, app.pages.pages.len()));
+		let step = utf16(&window::step_text(
+			app.pages.welcome.step_template(),
+			app.index,
+			app.pages.pages.len(),
+		));
 		let mut rect = sys::Rect {
 			left: px(app, 16),
 			top: px(app, 64),
@@ -435,6 +497,22 @@ fn paint(app: &App, window: Handle) {
 			&mut rect,
 			sys::DT_SINGLELINE | sys::DT_NOPREFIX,
 		);
+		if app.sets.len() > 1 {
+			let label = utf16(app.pages.welcome.language_label_text());
+			let mut rect = sys::Rect {
+				left: px(app, 16),
+				top: px(app, 104),
+				right: band - px(app, 8),
+				bottom: px(app, 120),
+			};
+			sys::DrawTextW(
+				dc,
+				label.as_ptr(),
+				label.len() as i32,
+				&mut rect,
+				sys::DT_SINGLELINE | sys::DT_NOPREFIX,
+			);
+		}
 		let total = app.pages.pages.len() as i32;
 		let size = px(app, 7);
 		let gap = px(app, 5);
@@ -573,6 +651,23 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 		{
 			0
 		}
+		WM_LANGUAGE => {
+			let app = app_of(window);
+			if !app.is_null() {
+				// SAFETY: the live state of this window.
+				let app = unsafe { &mut *app };
+				if wparam < app.sets.len() && wparam != app.lang {
+					app.lang = wparam;
+					app.pages = app.sets[wparam].clone();
+					if let Some(tag) = app.pages.welcome.language.as_deref() {
+						startup::save_language(tag);
+					}
+					let page = app.index.min(app.pages.pages.len() - 1);
+					show_page(app, window, page);
+				}
+			}
+			0
+		}
 		sys::WM_PAINT => {
 			let app = app_of(window);
 			if !app.is_null() {
@@ -583,9 +678,18 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 		}
 		sys::WM_COMMAND => {
 			let app = app_of(window);
-			if !app.is_null() && (wparam >> 16) == 0 {
-				// SAFETY: the live state of this window.
-				command(window, unsafe { &mut *app }, wparam & 0xFFFF);
+			if !app.is_null() {
+				let (notice, id) = (wparam >> 16, wparam & 0xFFFF);
+				if notice == 0 {
+					// SAFETY: the live state of this window.
+					command(window, unsafe { &mut *app }, id);
+				} else if id == ID_LANG && notice == sys::CBN_SELCHANGE {
+					// SAFETY: the list is a child of this window; the choice is read and acted on after the notification returns.
+					unsafe {
+						let picked = sys::SendMessageW(lparam as Handle, sys::CB_GETCURSEL, 0, 0);
+						sys::PostMessageW(window, WM_LANGUAGE, picked as usize, 0);
+					}
+				}
 			}
 			0
 		}

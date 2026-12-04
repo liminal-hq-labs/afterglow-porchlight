@@ -1,4 +1,6 @@
-# The Afterglow for ReactOS tour: the eight pages the program shows when no remix puts its own file in `%SystemRoot%\Afterglow\Porchlight\`.
+# The Afterglow for ReactOS tour in English: the eight pages the program shows when no remix puts its own files in
+# `%SystemRoot%\Afterglow\Porchlight\`. A translation is `pages.<language>.toml` beside this file, with the same page and action ids and the
+# same commands (`porchlight-pages check` compares them); only the words change.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -11,6 +13,15 @@ schema = 1
 [welcome]
 title = "Welcome to Afterglow"
 product = "Afterglow for ReactOS"
+language = "en"
+language_name = "English"
+# The words around the pages. `&` marks the key for Alt, `{n}` and `{total}` are the page numbers.
+back = "&Back"
+next = "&Next"
+close = "&Close"
+startup = "&Show this at startup"
+step = "Step {n} of {total}"
+language_label = "Language"
 
 [[page]]
 id = "welcome"
@@ -45,8 +56,10 @@ when = "exists:%SystemRoot%\\AFTERGLOW-CHANGES.txt"
 [[page]]
 id = "look"
 title = "Look and colours"
+# What exists now: the Afterglow visual style in its Dusk colours, and the Dusk wallpaper. Later, when Setup's palette picker and the theme
+# files are merged, this page can say that Afterglow comes in five palettes (Dusk, Ember, Aurora, Graphite and Indigo), each dark or light.
 body = """
-Afterglow comes in five palettes, each dark or light: Dusk, Ember, Aurora, Graphite and Indigo. Pick one under Appearance. The wallpaper and the screen size are here too.
+Afterglow uses its own visual style in the Dusk colours, with the Dusk wallpaper. Appearance shows the style and the colour scheme in use. The wallpaper and the screen size are here too.
 """
 
 [[page.action]]
@@ -73,8 +86,10 @@ args = "desk.cpl,,3"
 [[page]]
 id = "savers"
 title = "Screen savers"
+# What exists now: one Afterglow saver, for the logon screen. Later, when Afterglow's own list of savers replaces ReactOS's, this page can
+# say that Afterglow brings its own savers.
 body = """
-Afterglow adds its own screen savers, and a quiet one for the logon screen. Choose one, and how long to wait, in Display Properties.
+Afterglow adds a quiet screen saver for the logon screen. Choose a screen saver for your own desktop, and how long to wait, in Display Properties.
 """
 
 [[page.action]]

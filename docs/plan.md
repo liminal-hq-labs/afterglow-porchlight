@@ -66,7 +66,7 @@ Recommended identifiers:
 
 ## 3. Content model
 
-**Pages are data.** The repository holds `pages/afterglow/pages.en-CA.toml` and its images; the build compiles them into the program. At start the program looks for `%SystemRoot%\Afterglow\Porchlight\pages.toml` (and `pages.<locale>.toml`); if found and valid it wins, else the embedded pages show. A remixer edits text, never Rust.
+**Pages are data.** The repository holds `pages/afterglow/pages.en.toml` and its images; the build compiles them into the program. At start the program looks for `%SystemRoot%\Afterglow\Porchlight\pages.toml` (and `pages.<locale>.toml`); if found and valid it wins, else the embedded pages show. A remixer edits text, never Rust.
 
 **Format: TOML, a strict subset** (tables, arrays of tables, strings including `"""` blocks, integers, booleans), parsed at run time by a small `no_std` parser (about 500 lines), fuzzed on the host against the `toml` crate. The INI alternative (`GetPrivateProfileStringW`, zero code, as ReactOS's `welcome.ini`) cannot hold paragraphs well (OWNER DECISION 7).
 
@@ -215,7 +215,7 @@ Order: WLC-0 → (WLC-1, WLC-2, WLC-8 in parallel) → WLC-3 and WLC-4 → WLC-5
 
 Defaults taken; each is a one-line swap.
 
-1. Name | `afterglow-porchlight`, "Afterglow Porchlight", Start menu "Welcome to Afterglow" | `init-project.sh` arguments, `pages.en-CA.toml` `[welcome] title`
+1. Name | `afterglow-porchlight`, "Afterglow Porchlight", Start menu "Welcome to Afterglow" | `init-project.sh` arguments, `pages.en.toml` `[welcome] title`
 2. Prefix | `WLC-` in the new repo; fork rows in a `SHELL-` block | Workflow chapter 02 table, the repo's `docs/ids`
 3. Binary | `AGPORCH.EXE` in `system32` | `build.rs` output name, the module `CMakeLists.txt`
 4. Autostart | HKCU `Run` from the default hive, every logon until unticked | `agwelcome_reg.inf`; swap to HKCU `RunOnce` for "first logon only"

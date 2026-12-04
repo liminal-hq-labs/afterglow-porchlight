@@ -175,6 +175,24 @@ jobs:
 
   # The ReactOS program: its own workspace, a custom target and the standard library built from source, so the pinned toolchain
   # (rust-toolchain.toml: rust-src, llvm-tools) is installed by rustup rather than taken from the image.
+  icon:
+    name: Icon
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install the renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin python3-pil
+
+      - name: Check the masters, the icon and the golden sums
+        run: python3 art/render_icons.py --check
+
   win32-i586:
     name: Win32 i586
     runs-on: ubuntu-24.04

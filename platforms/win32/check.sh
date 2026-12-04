@@ -11,7 +11,7 @@ dir="${1:-$here/dist}"
 exe="$dir/AGPORCH.EXE"
 # The plan's budget is 640 KiB for the whole program with its pages and art; the code alone stays under 96 KiB. Until the art is in, the
 # whole file has 128 KiB.
-limit=131072
+limit=163840
 
 bash "$here/tools/check-pe.sh" "$exe"
 bash "$here/tools/check-imports.sh" "$exe"

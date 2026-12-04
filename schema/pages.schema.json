@@ -15,8 +15,17 @@
 			"properties": {
 				"title": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The window title prefix, and the Start menu entry a remix names" },
 				"product": { "type": "string", "minLength": 1, "maxLength": 60 },
-				"allow_external_run": { "type": "boolean", "default": false, "description": "Let an action run a program outside %SystemRoot% and the pages file's folder" }
-			}
+				"allow_external_run": { "type": "boolean", "default": false, "description": "Let an action run a program outside %SystemRoot% and the pages file's folder" },
+				"language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$", "description": "The language of the words, such as en or fr-CA; needed in every file when a tour has more than one language file" },
+				"language_name": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The language's name in itself, such as Français (Canada): what the language list shows" },
+				"back": { "type": "string", "minLength": 1, "maxLength": 32, "description": "The Back button's words; & marks the Alt key" },
+				"next": { "type": "string", "minLength": 1, "maxLength": 32 },
+				"close": { "type": "string", "minLength": 1, "maxLength": 32 },
+				"startup": { "type": "string", "minLength": 1, "maxLength": 32, "description": "The words of the Show this at startup box" },
+				"step": { "type": "string", "pattern": "\\{n\\}.*\\{total\\}|\\{total\\}.*\\{n\\}", "description": "Step {n} of {total}" },
+				"language_label": { "type": "string", "minLength": 1, "maxLength": 32 }
+			},
+			"dependentRequired": { "language": ["language_name"], "language_name": ["language"] }
 		},
 		"page": {
 			"type": "array",

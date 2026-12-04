@@ -83,6 +83,36 @@ impl Key {
 		}
 	}
 
+	/// A string value.
+	fn text(&self, name: &str) -> Option<alloc::string::String> {
+		let name = utf16z(name);
+		let mut kind = 0u32;
+		let mut data = [0u8; 128];
+		let mut size = data.len() as u32;
+		// SAFETY: a NUL-terminated name and a buffer of the size passed.
+		let status = unsafe {
+			sys::RegQueryValueExW(
+				self.0,
+				name.as_ptr(),
+				core::ptr::null(),
+				&mut kind,
+				data.as_mut_ptr(),
+				&mut size,
+			)
+		};
+		if status != sys::ERROR_SUCCESS || kind != sys::REG_SZ {
+			return None;
+		}
+		let units: alloc::vec::Vec<u16> = data[..size as usize]
+			.as_chunks::<2>()
+			.0
+			.iter()
+			.map(|pair| u16::from_le_bytes(*pair))
+			.take_while(|&unit| unit != 0)
+			.collect();
+		Some(crate::util::from_utf16(&units))
+	}
+
 	fn has_value(&self, name: &str) -> bool {
 		let name = utf16z(name);
 		let mut size = 0u32;
@@ -181,5 +211,17 @@ pub fn last_page() -> Option<u32> {
 pub fn save_last_page(page: u32) {
 	if let Some(key) = Key::create(sys::HKEY_CURRENT_USER, APP_KEY) {
 		key.set_number("LastPage", page);
+	}
+}
+
+/// The language the person chose last time, as the tag of its pages file.
+pub fn language() -> Option<alloc::string::String> {
+	let key = Key::open(sys::HKEY_CURRENT_USER, APP_KEY, sys::KEY_QUERY_VALUE)?;
+	key.text("Language")
+}
+
+pub fn save_language(tag: &str) {
+	if let Some(key) = Key::create(sys::HKEY_CURRENT_USER, APP_KEY) {
+		key.set_text("Language", tag);
 	}
 }

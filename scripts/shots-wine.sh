@@ -14,6 +14,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="${1:?usage: shots-wine.sh OUT_DIR [exe] [interval-ms]}"
 exe="${2:-$root/platforms/win32/dist/AGPORCH.EXE}"
 interval="${3:-2000}"
+language="${4:-}"
 for tool in wine xvfb-run import; do
 	command -v "$tool" >/dev/null || { echo "shots-wine: $tool is not installed" >&2; exit 2; }
 done
@@ -25,7 +26,8 @@ trap 'rm -rf "$prefix"' EXIT
 export WINEPREFIX="$prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
 # shellcheck disable=SC2016  # the inner script is expanded by the shell xvfb-run starts
 xvfb-run -a -s "-screen 0 1024x768x24" bash -c '
-	exe="$1"; out="$2"; interval="$3"
+	exe="$1"; out="$2"; interval="$3"; language="$4"
+	if [ -n "$language" ]; then wine reg add "HKCU\\Software\\Liminal HQ\\Afterglow Porchlight" /v Language /t REG_SZ /d "$language" /f /reg:32 >/dev/null 2>&1; fi
 	wine explorer /desktop=porchlight,1024x768 "$exe" /autoplay "$interval" >/dev/null 2>&1 &
 	pid=$!
 	sleep 3
@@ -38,7 +40,7 @@ xvfb-run -a -s "-screen 0 1024x768x24" bash -c '
 		sleep 0.3
 	done
 	wait "$pid" || true
-' bash "$exe" "$out" "$interval"
+' bash "$exe" "$out" "$interval" "$language"
 count=0
 for frame in "$out"/raw-*.png; do
 	[ -f "$frame" ] || continue
