@@ -59,6 +59,7 @@ user32.dll!FillRect
 user32.dll!FindWindowW
 user32.dll!GetDC
 user32.dll!GetMessageW
+user32.dll!GetSysColor
 user32.dll!GetSysColorBrush
 user32.dll!GetSystemMetrics
 user32.dll!GetWindowLongW
@@ -81,3 +82,4 @@ user32.dll!SetWindowTextW
 user32.dll!ShowWindow
 user32.dll!TranslateMessage
 user32.dll!UpdateWindow
+user32.dll!SystemParametersInfoW

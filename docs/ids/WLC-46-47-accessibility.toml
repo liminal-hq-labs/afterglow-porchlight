@@ -1,0 +1,11 @@
+# Decision-id block WLC-46 to WLC-47. Change the status here (reserved, in use, retired); do not edit by hand otherwise.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+prefix = "WLC"
+first = 46
+last = 47
+owner = "accessibility"
+status = "in use"
+source = "docs/decisions.md"

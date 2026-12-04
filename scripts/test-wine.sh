@@ -58,6 +58,8 @@ check "the box writes the Run value, with /startup" grep -q 'AGPORCH.EXE" /start
 agporch /play check,close || true
 if grep -q AfterglowPorchlight <<<"$(run_value)"; then echo "FAIL the box deletes it again" >&2; failures=$((failures + 1)); else echo "ok   the box deletes it again"; fi
 
+expect "the high contrast switch opens the window" 0 /contrast /selftest
+
 # Skipping an automatic start: exit 10 means skipped (with /selftest), 0 means the window opened.
 expect "an automatic start runs by default" 0 /startup /selftest
 # the program is 32-bit, and Wine's 64-bit prefix redirects its HKLM\Software; ReactOS has no such redirection

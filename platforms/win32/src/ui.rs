@@ -74,6 +74,24 @@ fn colour(rgb: u32) -> u32 {
 	((rgb & 0xFF) << 16) | (rgb & 0xFF00) | ((rgb >> 16) & 0xFF)
 }
 
+/// Whether the system is in a high contrast scheme right now.
+fn high_contrast() -> bool {
+	let mut data = sys::HighContrast {
+		size: core::mem::size_of::<sys::HighContrast>() as u32,
+		flags: 0,
+		scheme: core::ptr::null_mut(),
+	};
+	// SAFETY: a structure of the right size for the call to fill.
+	let ok = unsafe { sys::SystemParametersInfoW(sys::SPI_GETHIGHCONTRAST, data.size, (&raw mut data).cast(), 0) };
+	ok != 0 && window::is_high_contrast(data.flags)
+}
+
+/// A system colour as a `COLORREF`.
+fn system(index: usize) -> u32 {
+	// SAFETY: a plain colour query.
+	unsafe { sys::GetSysColor(index as i32) }
+}
+
 fn px(app: &App, value: i32) -> i32 {
 	window::scale(value, app.dpi)
 }
@@ -464,7 +482,17 @@ fn paint(app: &App, window: Handle) {
 			colours_used: 0,
 			colours_important: 0,
 		};
-		if app.band.len() == (band * height) as usize {
+		let contrast = app.switches.contrast || high_contrast();
+		if contrast {
+			// High contrast: no art, the band is a window-coloured panel, so the scheme's own contrast holds.
+			let panel = sys::Rect {
+				left: 0,
+				top: 0,
+				right: band,
+				bottom: height,
+			};
+			sys::FillRect(dc, &panel, sys::GetSysColorBrush(sys::COLOR_WINDOW as i32));
+		} else if app.band.len() == (band * height) as usize {
 			sys::StretchDIBits(
 				dc,
 				0,
@@ -483,7 +511,14 @@ fn paint(app: &App, window: Handle) {
 		}
 		// The band's words and the page dots.
 		sys::SetBkMode(dc, sys::TRANSPARENT);
-		sys::SetTextColor(dc, colour(CREAM));
+		sys::SetTextColor(
+			dc,
+			if contrast {
+				system(sys::COLOR_WINDOWTEXT)
+			} else {
+				colour(CREAM)
+			},
+		);
 		let old_font = sys::SelectObject(dc, app.title_font);
 		let name = utf16("Afterglow");
 		let mut rect = sys::Rect {
@@ -530,12 +565,17 @@ fn paint(app: &App, window: Handle) {
 				right: left + size,
 				bottom: top + size,
 			};
-			let brush = sys::CreateSolidBrush(colour(if page as usize == app.index { GOLD } else { DIM }));
+			let lit = page as usize == app.index;
+			let brush = sys::CreateSolidBrush(if contrast {
+				system(if lit { sys::COLOR_HIGHLIGHT } else { sys::COLOR_GRAYTEXT })
+			} else {
+				colour(if lit { GOLD } else { DIM })
+			});
 			sys::FillRect(dc, &rect, brush);
 			sys::DeleteObject(brush);
 		}
 		// The page's title and body, in the system's text colour.
-		sys::SetTextColor(dc, 0);
+		sys::SetTextColor(dc, system(sys::COLOR_BTNTEXT));
 		sys::SelectObject(dc, app.title_font);
 		let page = &app.pages.pages[app.index];
 		let title = utf16(&page.title);
@@ -566,7 +606,7 @@ fn paint(app: &App, window: Handle) {
 		if let Some(boxes) = app.picker {
 			let note = utf16(app.pages.welcome.language_note_text());
 			if !note.is_empty() {
-				sys::SetTextColor(dc, 0x0060_6060);
+				sys::SetTextColor(dc, if contrast { system(sys::COLOR_BTNTEXT) } else { 0x0060_6060 });
 				let mut rect = sys::Rect {
 					left: px(app, boxes.note.x),
 					top: px(app, boxes.note.y),
@@ -580,7 +620,7 @@ fn paint(app: &App, window: Handle) {
 					&mut rect,
 					sys::DT_WORDBREAK | sys::DT_NOPREFIX,
 				);
-				sys::SetTextColor(dc, 0);
+				sys::SetTextColor(dc, system(sys::COLOR_BTNTEXT));
 			}
 		}
 		// The bar's rule.
@@ -692,6 +732,11 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 					show_page(app, window, page);
 				}
 			}
+			0
+		}
+		sys::WM_SYSCOLORCHANGE | sys::WM_SETTINGCHANGE => {
+			// SAFETY: asks for a repaint of our own window, so a scheme change shows at once.
+			unsafe { sys::InvalidateRect(window, core::ptr::null(), 1) };
 			0
 		}
 		sys::WM_PAINT => {
