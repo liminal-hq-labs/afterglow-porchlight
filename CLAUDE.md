@@ -4,7 +4,7 @@ A summary of [AGENTS.md](AGENTS.md), which is canonical. Keep the two in sync.
 
 ## What this is
 
-Afterglow Porchlight is a Liminal HQ Labs experiment: a small welcome program for Afterglow for ReactOS: what changed and where the settings are. Experimental, so anything may change. Behaviour lives in `SPEC.md`, decisions in `docs/decisions.md`.
+Afterglow Porchlight is a Liminal HQ Labs experiment: a small welcome program for Afterglow for ReactOS: what changed and where the settings are. Experimental, so anything may change. Behaviour lives in `SPEC.md`, decisions in `docs/decisions.md` (`WLC-n`; reserve blocks with `scripts/next-id.sh PREFIX COUNT OWNER`).
 
 ## Rules to remember
 
@@ -14,6 +14,8 @@ Afterglow Porchlight is a Liminal HQ Labs experiment: a small welcome program fo
 - **Formatting.** Tabs everywhere except YAML. Rust uses rustfmt with hard tabs (`rustfmt.toml`).
 - **Headers.** SPDX header on every source, script, YAML, TOML and SVG file: summary line, blank, "(c) Copyright 2026 Liminal HQ, Scott Morris", `SPDX-License-Identifier: Apache-2.0 OR MIT`.
 - **CI.** One job per check. Shared images come from `liminal-hq/.github`. Dependabot is off unless the project opts in.
+- **Architecture.** Pages are data, never Rust. NT-only, Unicode-only Win32, no C runtime, no network, no writable data in the program. The Remix Builder gets the schema file, not a crate.
+- **Disk.** Set `CARGO_TARGET_DIR` to a folder on a big disk; never your own Wine prefix.
 - **Docs.** Update `SPEC.md` and `docs/decisions.md` in the same change as the behaviour.
 
 ## Commands
@@ -21,5 +23,9 @@ Afterglow Porchlight is a Liminal HQ Labs experiment: a small welcome program fo
 ```sh
 bash scripts/check-headers.sh
 bash scripts/check-banner.sh     # add --shots /tmp/shots for review frames
+python3 scripts/check-ids.py && python3 -m unittest discover -s scripts/tests
+cargo fmt --all -- --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked
+bash platforms/win32/build.sh && bash platforms/win32/check.sh   # the ReactOS program
+bash scripts/smoke-wine.sh       # runs it under Wine
 docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"
 ```

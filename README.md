@@ -10,28 +10,39 @@
 
 A small welcome program for Afterglow for ReactOS: what changed and where the settings are.
 
-<!-- Pitch: two or three sentences on what it does and why someone would want it. Plain words, no feature list. -->
+Porchlight opens a short, paged "Welcome to Afterglow" tour at the first logon and from the Start menu. Each page says what changed and has buttons that open the ReactOS setting it describes. The pages are plain text in a TOML file, so a remix of the disc can change the words, or turn the tour off, without touching the program.
 
-> **Status:** experimental. <!-- Say what works today, what doesn't yet, and whether there are releases. -->
+> **Status:** experimental, local only for now. The page model, the pages schema, the `porchlight-pages` checker and a first-light `AGPORCH.EXE` window that reads the embedded tour work. The paged window, the buttons, the images and the autostart do not exist yet, and nothing has run on ReactOS itself, only under Wine. There are no releases.
 
 ## What it's for
 
-<!-- Three to five bullets, each a real situation where someone reaches for it. -->
-
-- …
+- Someone installs Afterglow for ReactOS and wants to know what changed and where to find the colours, sounds and pointers.
+- A remixer builds their own disc and wants its own welcome pages, in their own words, with buttons for their own programs.
+- An administrator wants no tour at all, or wants it to start only from the Start menu.
 
 ## Install and run
 
-<!-- The shortest path from nothing to running it. Packages first if there are any, then from source. -->
+There is nothing to install yet. From a checkout, with the Rust toolchain in `rust-toolchain.toml`:
 
 ```sh
-# …
+# check a pages file, or print each page as plain text
+cargo run -p porchlight-pages -- check pages/afterglow/pages.en-CA.toml
+cargo run -p porchlight-pages -- describe pages/afterglow/pages.en-CA.toml
+
+# build AGPORCH.EXE for ReactOS, check it, and run it under Wine
+bash platforms/win32/build.sh
+bash platforms/win32/check.sh
+bash scripts/smoke-wine.sh
 ```
+
+Set `CARGO_TARGET_DIR` to keep build output outside the checkout.
 
 ## Documentation
 
 - [SPEC.md](SPEC.md) — behaviour and interfaces
-- [docs/decisions.md](docs/decisions.md) — decisions and why
+- [docs/decisions.md](docs/decisions.md) — decisions and why (`WLC-n`)
+- [docs/plan.md](docs/plan.md) — the plan, work packages and risks
+- [schema/pages.schema.json](schema/pages.schema.json) — the pages file contract
 - [AGENTS.md](AGENTS.md) — contributor and agent rules
 
 ## Contributing
