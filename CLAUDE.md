@@ -25,6 +25,7 @@ bash scripts/check-headers.sh
 bash scripts/check-banner.sh     # add --shots /tmp/shots for review frames
 python3 scripts/check-ids.py && python3 -m unittest discover -s scripts/tests
 cargo fmt --all -- --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked
+python3 art/render_icons.py --check   # the icon (needs rsvg-convert and Pillow)
 bash platforms/win32/build.sh && bash platforms/win32/check.sh   # the ReactOS program
 bash scripts/test-wine.sh        # drives it under Wine: buttons, registry, start-up switches
 docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"
