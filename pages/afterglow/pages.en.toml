@@ -22,10 +22,15 @@ close = "&Close"
 startup = "&Show this at startup"
 step = "Step {n} of {total}"
 language_label = "Language"
+# A tentative note: how ReactOS applies a changed Windows language has not been checked.
+language_note = "A change to the Windows language may need you to log off, or restart, to take effect."
 
 [[page]]
 id = "welcome"
 title = "Welcome to Afterglow"
+# The tour's language list, under the body, with the Windows language button (the first action) beside it. Shown only when there is more
+# than one language.
+language_picker = true
 body = """
 Afterglow for ReactOS is an unofficial remaster of ReactOS 0.4.16 by Liminal HQ Labs: the same system with a new look, new sounds and a few quiet fixes.
 
@@ -33,6 +38,13 @@ It is not made or endorsed by the ReactOS Project.
 
 This short tour shows what changed and where to find the settings. Use Next and Back, or Page Down and Page Up. Press Esc to close it.
 """
+
+[[page.action]]
+id = "windows-language"
+label = "Windows &language..."
+icon = "regional"
+run = "control.exe"
+args = "intl.cpl"
 
 [[page]]
 id = "changes"

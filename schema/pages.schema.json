@@ -23,7 +23,8 @@
 				"close": { "type": "string", "minLength": 1, "maxLength": 32 },
 				"startup": { "type": "string", "minLength": 1, "maxLength": 32, "description": "The words of the Show this at startup box" },
 				"step": { "type": "string", "pattern": "\\{n\\}.*\\{total\\}|\\{total\\}.*\\{n\\}", "description": "Step {n} of {total}" },
-				"language_label": { "type": "string", "minLength": 1, "maxLength": 32 }
+				"language_label": { "type": "string", "minLength": 1, "maxLength": 32 },
+				"language_note": { "type": "string", "minLength": 1, "maxLength": 140, "description": "A short line under the language list" }
 			},
 			"dependentRequired": { "language": ["language_name"], "language_name": ["language"] }
 		},
@@ -41,6 +42,7 @@
 					"image": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$", "description": "A built-in image name, or a 24-bit BMP beside the pages file" },
 					"alt": { "type": "string", "minLength": 1, "description": "What the image shows; required when there is an image" },
 					"body": { "type": "string", "minLength": 1, "description": "Paragraphs separated by a blank line; a line starting with `- ` is a bullet" },
+					"language_picker": { "type": "boolean", "default": false, "description": "Show the language list under the body, with the page's first action beside it and the welcome table's language_note under them; the list shows only when there is more than one language" },
 					"action": {
 						"type": "array",
 						"maxItems": 6,

@@ -68,6 +68,54 @@ pub fn action_grid(count: usize, body_bottom: i32) -> Vec<Box2> {
 		.collect()
 }
 
+/// Where the language list goes on a page that has one, under the body that ends at `body_bottom`: its label, the list, the page's first
+/// action beside it, the note under them, and where the other actions may start. Every number is at 96 DPI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PickerBoxes {
+	pub label: Box2,
+	pub list: Box2,
+	pub button: Box2,
+	pub note: Box2,
+	pub below: i32,
+}
+
+pub fn picker_boxes(body_bottom: i32) -> PickerBoxes {
+	let left = BAND_WIDTH + MARGIN;
+	let top = body_bottom + MARGIN;
+	let label = Box2 {
+		x: left,
+		y: top,
+		width: 120,
+		height: 16,
+	};
+	let row = top + 18;
+	let list = Box2 {
+		x: left,
+		y: row,
+		width: 200,
+		height: 150,
+	};
+	let button = Box2 {
+		x: left + 200 + ACTION_GAP,
+		y: row,
+		width: ACTION_WIDTH - 40,
+		height: ACTION_HEIGHT,
+	};
+	let note = Box2 {
+		x: left,
+		y: row + ACTION_HEIGHT + 6,
+		width: CLIENT_WIDTH - MARGIN - left,
+		height: 32,
+	};
+	PickerBoxes {
+		label,
+		list,
+		button,
+		note,
+		below: note.y + note.height,
+	}
+}
+
 /// The three buttons of the bottom bar, right to left from the margin: Close, Next, Back.
 pub fn bar_buttons() -> [Box2; 3] {
 	let y = CLIENT_HEIGHT - BAR_HEIGHT + (BAR_HEIGHT - BUTTON_HEIGHT) / 2;

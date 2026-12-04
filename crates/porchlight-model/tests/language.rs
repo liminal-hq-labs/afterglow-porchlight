@@ -218,3 +218,64 @@ fn the_welcome_table_checks_its_language_and_words() {
 	);
 	assert!(Pages::parse(&format!("{base}language = \"fr-CA\"\nlanguage_name = \"Fran\u{e7}ais\"\nstep = \"{{n}}/{{total}}\"\n{page}")).is_ok());
 }
+
+#[test]
+fn page_one_declares_the_language_picker_and_its_windows_language_button() {
+	for name in [
+		"pages/afterglow/pages.en.toml",
+		"pages/afterglow/pages.fr.toml",
+	] {
+		let pages = load(name);
+		assert!(pages.pages[0].language_picker, "{name}");
+		assert!(
+			pages.pages[1..].iter().all(|page| !page.language_picker),
+			"{name}: only page 1 has it"
+		);
+		let first = &pages.pages[0].actions[0];
+		assert_eq!(
+			(first.run.as_str(), first.args.as_str()),
+			("control.exe", "intl.cpl"),
+			"{name}: the first action opens Regional Options"
+		);
+		assert!(
+			pages.welcome.language_note_text().contains("log off")
+				|| pages.welcome.language_note_text().contains("session"),
+			"{name}"
+		);
+	}
+}
+
+#[test]
+fn a_set_agrees_on_which_page_has_the_picker() {
+	let en = load("pages/afterglow/pages.en.toml");
+	let mut fr = load("pages/afterglow/pages.fr.toml");
+	fr.pages[0].language_picker = false;
+	assert!(
+		check_set(&[("en", &en), ("fr", &fr)])
+			.iter()
+			.any(|p| p.contains("language_picker"))
+	);
+}
+
+#[test]
+fn the_picker_flag_and_note_are_checked() {
+	let base = "schema = 1\n[welcome]\ntitle = \"T\"\nproduct = \"P\"\n";
+	let page = |flag: &str| format!("[[page]]\nid = \"a\"\ntitle = \"A\"\nbody = \"b\"\n{flag}\n");
+	assert!(
+		Pages::parse(&format!("{base}{}", page("language_picker = true")))
+			.unwrap()
+			.pages[0]
+			.language_picker
+	);
+	assert!(!Pages::parse(&format!("{base}{}", page(""))).unwrap().pages[0].language_picker);
+	assert!(Pages::parse(&format!("{base}{}", page("language_picker = \"yes\""))).is_err());
+	let long = "x".repeat(141);
+	assert!(Pages::parse(&format!("{base}language_note = \"{long}\"\n{}", page(""))).is_err());
+	assert_eq!(
+		Pages::parse(&format!("{base}language_note = \"Note\"\n{}", page("")))
+			.unwrap()
+			.welcome
+			.language_note_text(),
+		"Note"
+	);
+}

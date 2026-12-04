@@ -8,6 +8,8 @@ Afterglow for ReactOS is an unofficial remaster of ReactOS 0.4.16 by Liminal HQ 
 It is not made or endorsed by the ReactOS Project.
 
 This short tour shows what changed and where to find the settings. Use Next and Back, or Page Down and Page Up. Press Esc to close it.
+
+[windows-language] Windows &language... → control.exe intl.cpl
 ---
 Welcome to Afterglow — What changed
 Step 2 of 8

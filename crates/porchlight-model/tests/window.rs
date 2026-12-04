@@ -184,3 +184,25 @@ fn play_scripts() {
 	);
 	assert_eq!(Switches::parse_text("x /playms 1").play_ms, Some(200));
 }
+
+#[test]
+fn the_language_picker_sits_under_the_body_with_its_button_beside_it_and_leaves_room() {
+	for bottom in [90, 160, 220] {
+		let boxes = picker_boxes(bottom);
+		assert!(boxes.label.y > bottom && boxes.list.y > boxes.label.y);
+		assert_eq!(
+			boxes.button.y, boxes.list.y,
+			"the button is level with the list"
+		);
+		assert!(
+			boxes.button.x >= boxes.list.x + boxes.list.width,
+			"the button is beside the list, not over it"
+		);
+		assert!(boxes.button.x + boxes.button.width <= CLIENT_WIDTH - MARGIN);
+		assert!(
+			boxes.note.y >= boxes.list.y + boxes.button.height,
+			"the note is under both"
+		);
+		assert_eq!(boxes.below, boxes.note.y + boxes.note.height);
+	}
+}
