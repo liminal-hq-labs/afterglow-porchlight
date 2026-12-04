@@ -1,6 +1,6 @@
 # One job per check, so a pull request's checks list names exactly what passed or failed.
-# Language-neutral checks run as they are; uncomment the Rust block below (or add the
-# equivalent for the project's language) once there is code to check.
+# The template's language-neutral checks, then this project's own: the Rust host crates, the decision ids, the pages file
+# and the ReactOS program.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -79,58 +79,170 @@ jobs:
 
   # Rust: one job per check in the shared ci-rust image. Take the current digest from
   # https://github.com/liminal-hq/.github/blob/main/docs/reference/recommended-image-pins.md
-  #
-  # fmt:
-  #   name: Format
-  #   runs-on: ubuntu-24.04
-  #   timeout-minutes: 15
-  #   container:
-  #     image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v6
-  #       with:
-  #         persist-credentials: false
-  #
-  #     - name: Check formatting
-  #       run: cargo fmt --all -- --check
-  #
-  # clippy:
-  #   name: Clippy
-  #   runs-on: ubuntu-24.04
-  #   timeout-minutes: 30
-  #   container:
-  #     image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v6
-  #       with:
-  #         persist-credentials: false
-  #
-  #     - name: Cache Rust build output
-  #       uses: Swatinem/rust-cache@v2
-  #       with:
-  #         shared-key: afterglow-porchlight
-  #
-  #     - name: Run clippy
-  #       run: cargo clippy --workspace --all-targets --locked -- -D warnings
-  #
-  # test:
-  #   name: Tests
-  #   runs-on: ubuntu-24.04
-  #   timeout-minutes: 30
-  #   container:
-  #     image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v6
-  #       with:
-  #         persist-credentials: false
-  #
-  #     - name: Cache Rust build output
-  #       uses: Swatinem/rust-cache@v2
-  #       with:
-  #         shared-key: afterglow-porchlight
-  #
-  #     - name: Run the tests
-  #       run: cargo nextest run --workspace --locked
+  fmt:
+    name: Format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+  clippy:
+    name: Clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: afterglow-porchlight
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  test:
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: afterglow-porchlight
+
+      - name: Run the tests
+        run: cargo test --workspace --locked
+
+  ids:
+    name: Decision ids
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Check the registry
+        run: python3 scripts/check-ids.py
+
+      - name: Run the registry's tests
+        run: python3 -m unittest discover -s scripts/tests
+
+  pages:
+    name: Pages file
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: ghcr.io/liminal-hq/ci-rust@sha256:f12097be8cc22eb5145a46bc9f75b38a67fedd5833add4392e11ce85023e64df
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: afterglow-porchlight
+
+      - name: Check every tour
+        run: |
+          for file in pages/*/pages*.toml; do
+            cargo run --locked -q -p porchlight-pages -- check "$file" --deny-warnings
+          done
+
+  # The ReactOS program: its own workspace, a custom target and the standard library built from source, so the pinned toolchain
+  # (rust-toolchain.toml: rust-src, llvm-tools) is installed by rustup rather than taken from the image.
+  win32-i586:
+    name: Win32 i586
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache Rust build output
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platforms/win32
+          shared-key: afterglow-porchlight-win32
+
+      - name: Lint the program
+        run: bash platforms/win32/build.sh clippy
+
+      - name: Build the program
+        run: bash platforms/win32/build.sh
+
+      - name: Check structure, imports, Pentium code and size
+        run: bash platforms/win32/check.sh
+
+  repro:
+    name: Reproducible build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Build in three folders and compare
+        run: bash scripts/repro-win32.sh
+
+  # Wine proves the program loads, reads its pages and draws; it is not a gate, because Wine is not ReactOS and a runner without a
+  # usable display or a working Wine says nothing about the program.
+  wine:
+    name: Wine smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Install Wine and a virtual display
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine32 xvfb xauth
+
+      - name: Build the program
+        run: bash platforms/win32/build.sh
+
+      - name: Run it under Wine
+        run: bash scripts/smoke-wine.sh
