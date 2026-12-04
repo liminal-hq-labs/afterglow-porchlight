@@ -74,7 +74,7 @@ Afterglow Porchlight is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) 
 
 - **Toolchain:** Rust 1.98.0, pinned in `rust-toolchain.toml` with `rust-src` for the Win32 build. The host crates are one workspace; `platforms/win32` is its own, with the custom `i586-win32` target and `-Zbuild-std` (`RUSTC_BOOTSTRAP=1` lets the pinned stable toolchain take the unstable flags, as in `afterglow-savers`).
 - **Build output:** set `CARGO_TARGET_DIR` to a folder on a big disk when the home disk is short on room. The checks work from any folder.
-- **Win32 program:** `bash platforms/win32/build.sh` builds `platforms/win32/dist/AGPORCH.EXE`, `bash platforms/win32/check.sh` checks its structure, imports, Pentium code and size, `bash scripts/repro-win32.sh` builds it in three folders and compares the bytes, and `bash scripts/smoke-wine.sh` runs `/selftest` under Wine (a throwaway prefix, never your own).
+- **Win32 program:** `bash platforms/win32/build.sh` builds `platforms/win32/dist/AGPORCH.EXE`, `bash platforms/win32/check.sh` checks its structure, imports, Pentium code and size, `bash scripts/repro-win32.sh` builds it in three folders and compares the bytes, `bash scripts/smoke-wine.sh` runs `/selftest` under Wine, `bash scripts/test-wine.sh` drives the buttons, the registry and the start-up switches under Wine and `bash scripts/shots-wine.sh OUT_DIR` takes a frame of every page (all in throwaway prefixes, never your own; `xdotool` is not needed).
 
 ## Licence headers
 
@@ -104,7 +104,7 @@ Use `#` comments for shell, YAML, TOML and Dockerfiles, and an XML comment for S
 - `bash scripts/check-banner.sh` — hero banner rules and text fit (needs `xmllint`, `rsvg-convert`, `python3` and Chromium; `--shots DIR` writes frames to look at)
 - `python3 scripts/check-ids.py` and `python3 -m unittest discover -s scripts/tests` — decision ids and their tests
 - `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` — the host crates (a test needs network once, to fetch the `toml` and `serde_json` crates)
-- `bash platforms/win32/build.sh clippy`, `bash platforms/win32/build.sh`, `bash platforms/win32/check.sh`, `bash scripts/repro-win32.sh` and `bash scripts/smoke-wine.sh` — the ReactOS program
+- `bash platforms/win32/build.sh clippy`, `bash platforms/win32/build.sh`, `bash platforms/win32/check.sh`, `bash scripts/repro-win32.sh`, `bash scripts/smoke-wine.sh` and `bash scripts/test-wine.sh` — the ReactOS program
 - `docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"` — markdown
 - `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable scripts/*.sh` — shell scripts
 - `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint` — workflows

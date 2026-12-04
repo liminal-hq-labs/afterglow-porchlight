@@ -1,58 +1,43 @@
-// AGPORCH.EXE, first light: reads the embedded tour with `porchlight-model`, shows a fixed-size window with the first page's words, and
-// with `/selftest` closes itself after a moment and exits 0, so a test can run it under Wine or on ReactOS.
+// AGPORCH.EXE, the Afterglow welcome tour: reads its pages, decides whether to start, and runs the paged window.
 //
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! Not the tour yet: the paged window, the actions, the images and the autostart are the next packages. This proves the whole path
-//! the finished program takes: the TOML subset parser and the page model run with no C library, the window class and window are made
-//! through the Unicode Win32 calls, text is drawn, and the process exits with a code a script can read.
+//! The program: the pages are the embedded tour, or a file in `%SystemRoot%\Afterglow\Porchlight\` that a remix put there (WLC-7). With
+//! `/startup` it first leaves quietly when the machine switch, the live disc or safe mode says not to start (WLC-8). The window is in
+//! [`ui`], what a button runs is in [`actions`], and the registry is in [`startup`].
 //!
-//! Exit codes: 0 fine, 3 the embedded pages did not read, 4 no window.
+//! `/countpages` exits with the number of pages that were read, for tests of a remix's file.
+//!
+//! Exit codes: 0 fine, 3 the embedded pages did not read, 4 no window, 10 an automatic start was skipped (only with `/selftest`).
 
 #![no_std]
 #![no_main]
 
 extern crate alloc;
 
+mod actions;
 mod rt;
 #[cfg(target_arch = "x86")]
 mod rt_x86;
+mod startup;
 mod sys;
+mod ui;
+mod util;
 
 use alloc::string::String;
-use alloc::vec::Vec;
-use core::ffi::c_void;
 
 use porchlight_model::Pages;
+use porchlight_model::window::{Switches, clamp_page, skip_startup};
 
-/// The tour that ships in the program (WLC-7); a remix's own file in `%SystemRoot%\Afterglow\Porchlight\` will win over it.
+/// The tour that ships in the program (WLC-7).
 static EMBEDDED: &str = include_str!("../../../pages/afterglow/pages.en-CA.toml");
 
 const EXIT_PAGES: u32 = 3;
 const EXIT_WINDOW: u32 = 4;
-/// The client area of the window at 96 DPI.
-const CLIENT_WIDTH: i32 = 640;
-const CLIENT_HEIGHT: i32 = 440;
-/// How long `/selftest` keeps the window open, in milliseconds.
-const SELFTEST_MS: u32 = 400;
-const TIMER_ID: usize = 1;
+const EXIT_SKIPPED: u32 = 10;
 
-// The program has no writable data section (`/MERGE:.data=.rdata` makes every static read-only), so the text the window paints is
-// handed to it through `CreateWindowExW` and kept in the window's user data.
-
-fn utf16(text: &str) -> Vec<u16> {
-	text.encode_utf16().collect()
-}
-
-fn utf16z(text: &str) -> Vec<u16> {
-	let mut units = utf16(text);
-	units.push(0);
-	units
-}
-
-/// Whether the command line has the switch, compared without regard to case.
-fn has_switch(name: &str) -> bool {
+fn switches() -> Switches {
 	// SAFETY: the process always has a NUL-terminated command line.
 	let line = unsafe {
 		let start = sys::GetCommandLineW();
@@ -62,145 +47,61 @@ fn has_switch(name: &str) -> bool {
 		}
 		core::slice::from_raw_parts(start, length)
 	};
-	let wanted: Vec<u16> = name.encode_utf16().collect();
-	line.windows(wanted.len())
-		.any(|window| window.iter().zip(&wanted).all(|(&a, &b)| lower(a) == lower(b)))
+	Switches::parse(line)
 }
 
-fn lower(unit: u16) -> u16 {
-	if (b'A' as u16..=b'Z' as u16).contains(&unit) {
-		unit + 32
-	} else {
-		unit
+/// A remix's pages if its file is there and reads, else the embedded tour.
+fn load_pages() -> Option<(Pages, Option<String>)> {
+	let folder = util::expand("%SystemRoot%\\Afterglow\\Porchlight");
+	let path = alloc::format!("{folder}\\pages.toml");
+	if let Some(pages) = util::read_text(&path).and_then(|text| Pages::parse(&text).ok()) {
+		return Some((pages, Some(folder)));
 	}
+	Pages::parse(EMBEDDED).ok().map(|pages| (pages, None))
 }
 
-unsafe extern "system" fn window_procedure(window: sys::Handle, message: u32, wparam: usize, lparam: isize) -> isize {
-	match message {
-		sys::WM_CREATE => {
-			// SAFETY: for WM_CREATE, lparam points to a CREATESTRUCTW, whose first field is the pointer `CreateWindowExW` was given.
-			unsafe {
-				let create = &*(lparam as *const sys::CreateStruct);
-				sys::SetWindowLongW(window, sys::GWL_USERDATA, create.create_params as isize);
-			}
-			0
+/// Brings the first window forward and returns true when another copy is running (WLC-9).
+fn another_copy_is_running() -> bool {
+	let name = util::utf16z(ui::CLASS_NAME);
+	// SAFETY: a NUL-terminated name; the mutex handle is kept until the process ends, which is what holds the name.
+	unsafe {
+		sys::CreateMutexW(core::ptr::null(), 0, name.as_ptr());
+		if sys::GetLastError() != sys::ERROR_ALREADY_EXISTS {
+			return false;
 		}
-		sys::WM_PAINT => {
-			// SAFETY: a paint cycle on our own window with structures of the right layout; the text vector outlives the window.
-			unsafe {
-				let mut paint: sys::PaintStruct = core::mem::zeroed();
-				let dc = sys::BeginPaint(window, &mut paint);
-				let mut client = sys::Rect {
-					left: 0,
-					top: 0,
-					right: 0,
-					bottom: 0,
-				};
-				sys::GetClientRect(window, &mut client);
-				sys::FillRect(dc, &client, (sys::COLOR_BTNFACE + 1) as sys::Handle);
-				client.left += 16;
-				client.top += 16;
-				client.right -= 16;
-				let text = sys::GetWindowLongW(window, sys::GWL_USERDATA) as *const Vec<u16>;
-				if !text.is_null() {
-					let text = &*text;
-					sys::DrawTextW(
-						dc,
-						text.as_ptr(),
-						text.len() as i32,
-						&mut client,
-						sys::DT_WORDBREAK | sys::DT_NOPREFIX | sys::DT_LEFT,
-					);
-				}
-				sys::EndPaint(window, &paint);
-			}
-			0
+		let window = sys::FindWindowW(name.as_ptr(), core::ptr::null());
+		if !window.is_null() {
+			sys::SetForegroundWindow(window);
 		}
-		sys::WM_TIMER | sys::WM_DESTROY => {
-			// SAFETY: asks the message loop to end.
-			unsafe { sys::PostQuitMessage(0) };
-			0
-		}
-		sys::WM_KEYDOWN if wparam == sys::VK_ESCAPE => {
-			// SAFETY: asks the message loop to end.
-			unsafe { sys::PostQuitMessage(0) };
-			0
-		}
-		// SAFETY: the default handling of a message this window does not take.
-		_ => unsafe { sys::DefWindowProcW(window, message, wparam, lparam) },
+		true
 	}
 }
 
 fn run() -> u32 {
-	let pages = match Pages::parse(EMBEDDED) {
-		Ok(pages) => pages,
-		Err(_) => return EXIT_PAGES,
-	};
-	let first = &pages.pages[0];
-	let mut text = String::new();
-	text.push_str(&first.title);
-	text.push_str("\r\n\r\n");
-	text.push_str(first.body.trim_end());
-	let text = utf16(&text);
-	let title = utf16z(&pages.welcome.title);
-	let class_name = utf16z("LiminalHQ.AfterglowPorchlight");
-
-	// SAFETY: plain Win32 calls with NUL-terminated strings and structures of the right layout.
-	unsafe {
-		let instance = sys::GetModuleHandleW(core::ptr::null());
-		let class = sys::WindowClass {
-			size: core::mem::size_of::<sys::WindowClass>() as u32,
-			style: 0,
-			procedure: window_procedure,
-			class_extra: 0,
-			window_extra: 0,
-			instance,
-			icon: sys::NULL,
-			cursor: sys::LoadCursorW(sys::NULL, sys::IDC_ARROW as *const u16),
-			background: (sys::COLOR_BTNFACE + 1) as sys::Handle,
-			menu: core::ptr::null(),
-			class_name: class_name.as_ptr(),
-			small_icon: sys::NULL,
-		};
-		if sys::RegisterClassExW(&class) == 0 {
-			return EXIT_WINDOW;
-		}
-		let style = sys::WS_OVERLAPPED | sys::WS_CAPTION | sys::WS_SYSMENU | sys::WS_MINIMIZEBOX;
-		let mut frame = sys::Rect {
-			left: 0,
-			top: 0,
-			right: CLIENT_WIDTH,
-			bottom: CLIENT_HEIGHT,
-		};
-		sys::AdjustWindowRectEx(&mut frame, style, 0, 0);
-		let window = sys::CreateWindowExW(
-			0,
-			class_name.as_ptr(),
-			title.as_ptr(),
-			style,
-			sys::CW_USEDEFAULT,
-			sys::CW_USEDEFAULT,
-			frame.right - frame.left,
-			frame.bottom - frame.top,
-			sys::NULL,
-			sys::NULL,
-			instance,
-			&text as *const Vec<u16> as *const c_void,
-		);
-		if window.is_null() {
-			return EXIT_WINDOW;
-		}
-		sys::ShowWindow(window, sys::SW_SHOW);
-		sys::UpdateWindow(window);
-		if has_switch("/selftest") {
-			sys::SetTimer(window, TIMER_ID, SELFTEST_MS, core::ptr::null());
-		}
-		let mut message: sys::Message = core::mem::zeroed();
-		while sys::GetMessageW(&mut message, sys::NULL, 0, 0) > 0 {
-			sys::TranslateMessage(&message);
-			sys::DispatchMessageW(&message);
-		}
+	let switches = switches();
+	if switches.startup && skip_startup(startup::machine_autostart_off(), startup::live_disc(), startup::safe_mode()) {
+		// With /selftest the skip says so in its exit code, so a test can tell it from a start that ran.
+		return if switches.selftest { EXIT_SKIPPED } else { 0 };
 	}
+	if another_copy_is_running() {
+		return 0;
+	}
+	let Some((pages, folder)) = load_pages() else {
+		return EXIT_PAGES;
+	};
+	if switches.count_pages {
+		return pages.pages.len() as u32;
+	}
+	let first = if switches.startup || switches.selftest || switches.autoplay_ms.is_some() {
+		0
+	} else {
+		startup::last_page().map_or(0, |saved| clamp_page(saved, pages.pages.len()))
+	};
+	let window = ui::create(ui::new_app(pages, folder, switches, first));
+	if window.is_null() {
+		return EXIT_WINDOW;
+	}
+	ui::run_loop(window);
 	0
 }
 

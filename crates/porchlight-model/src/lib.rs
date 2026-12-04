@@ -8,6 +8,7 @@
 //!
 //! - [`toml`]: a strict TOML subset parser that keeps line numbers
 //! - [`pages`]: the page types, validation (`Pages::parse`) and `describe`
+//! - [`window`]: the arithmetic and text of the paged window, and the command-line switches
 //! - [`lint`]: the checks that need the machine: whether an image exists, whether an action may run, whether the text will fit
 
 #![cfg_attr(not(test), no_std)]
@@ -17,6 +18,7 @@ extern crate alloc;
 pub mod lint;
 pub mod pages;
 pub mod toml;
+pub mod window;
 
 pub use pages::{Action, Page, Pages, Welcome, When, describe};
 pub use toml::Problem;

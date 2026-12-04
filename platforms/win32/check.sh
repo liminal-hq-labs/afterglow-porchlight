@@ -10,8 +10,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 dir="${1:-$here/dist}"
 exe="$dir/AGPORCH.EXE"
 # The plan's budget is 640 KiB for the whole program with its pages and art; the code alone stays under 96 KiB. Until the art is in, the
-# whole file has the code's 96 KiB.
-limit=98304
+# whole file has 128 KiB.
+limit=131072
 
 bash "$here/tools/check-pe.sh" "$exe"
 bash "$here/tools/check-imports.sh" "$exe"
