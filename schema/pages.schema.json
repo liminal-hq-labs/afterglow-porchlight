@@ -1,0 +1,60 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/liminal-hq-labs/afterglow-porchlight/schema/pages.schema.json",
+	"title": "Porchlight pages file",
+	"description": "The contract of a Porchlight pages file, after it is read as TOML. `porchlight-pages check` also enforces what a schema cannot: unique ids, the files and programs the pages name, and whether the text fits. (c) Copyright 2026 Liminal HQ, Scott Morris. SPDX-License-Identifier: Apache-2.0 OR MIT",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["schema", "welcome", "page"],
+	"properties": {
+		"schema": { "const": 1 },
+		"welcome": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["title", "product"],
+			"properties": {
+				"title": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The window title prefix, and the Start menu entry a remix names" },
+				"product": { "type": "string", "minLength": 1, "maxLength": 60 },
+				"allow_external_run": { "type": "boolean", "default": false, "description": "Let an action run a program outside %SystemRoot% and the pages file's folder" }
+			}
+		},
+		"page": {
+			"type": "array",
+			"minItems": 1,
+			"maxItems": 16,
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": ["id", "title", "body"],
+				"properties": {
+					"id": { "$ref": "#/$defs/id" },
+					"title": { "type": "string", "minLength": 1, "maxLength": 60 },
+					"image": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$", "description": "A built-in image name, or a 24-bit BMP beside the pages file" },
+					"alt": { "type": "string", "minLength": 1, "description": "What the image shows; required when there is an image" },
+					"body": { "type": "string", "minLength": 1, "description": "Paragraphs separated by a blank line; a line starting with `- ` is a bullet" },
+					"action": {
+						"type": "array",
+						"maxItems": 6,
+						"items": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["id", "label", "run"],
+							"properties": {
+								"id": { "$ref": "#/$defs/id" },
+								"label": { "type": "string", "minLength": 1, "maxLength": 32 },
+								"icon": { "$ref": "#/$defs/id", "description": "The name of a built-in 32 px icon" },
+								"run": { "type": "string", "minLength": 1, "description": "A program: a bare name is looked up in %SystemRoot%\\system32" },
+								"args": { "type": "string" },
+								"when": { "type": "string", "pattern": "^(exists:.+|not-exists:.+|live|installed)$", "description": "Hide the action when this is false" }
+							}
+						}
+					}
+				},
+				"dependentRequired": { "image": ["alt"] }
+			}
+		}
+	},
+	"$defs": {
+		"id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" }
+	}
+}

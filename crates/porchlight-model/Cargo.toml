@@ -1,0 +1,22 @@
+# The Porchlight page model: a strict TOML subset parser, the page types, `when` conditions and a text description of a page. `no_std`
+# with `alloc`, so the ReactOS program links it; the host checker and the tests use it with std.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "porchlight-model"
+description = "The Porchlight page model: a TOML subset parser, page types, conditions and descriptions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde_json = "1"
+toml = "1"

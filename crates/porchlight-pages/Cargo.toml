@@ -1,0 +1,20 @@
+# `porchlight-pages`: the host tool that validates and lints a Porchlight pages file before it goes into a remix.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "porchlight-pages"
+description = "Validates and lints a Porchlight pages file"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+porchlight-model = { path = "../porchlight-model" }

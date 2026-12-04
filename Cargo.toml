@@ -1,0 +1,23 @@
+# The host crates of Afterglow Porchlight: the page model the program and the checker share, and the `porchlight-pages` checker.
+# The ReactOS program is `platforms/win32`, its own workspace, so its build-std flags and custom target never reach the host build.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[workspace]
+resolver = "3"
+members = ["crates/porchlight-model", "crates/porchlight-pages"]
+exclude = ["platforms/win32"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+rust-version = "1.98.0"
+repository = "https://github.com/liminal-hq-labs/afterglow-porchlight"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }

@@ -1,8 +1,10 @@
 # Planning notes stay local; decisions live in docs/decisions.md.
 /PLAN.md
 
-# Rust build output
+# Rust build output (the ReactOS program is its own workspace)
 /target/
+/platforms/win32/target/
+/platforms/win32/dist/
 
 # JavaScript dependencies and build output
 node_modules/
