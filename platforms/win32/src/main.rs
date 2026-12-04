@@ -31,7 +31,7 @@ use porchlight_model::Pages;
 use porchlight_model::window::{Switches, clamp_page, skip_startup};
 
 /// The tour that ships in the program (WLC-7).
-static EMBEDDED: &str = include_str!("../../../pages/afterglow/pages.en-CA.toml");
+static EMBEDDED: &str = include_str!("../../../pages/afterglow/pages.en.toml");
 
 const EXIT_PAGES: u32 = 3;
 const EXIT_WINDOW: u32 = 4;

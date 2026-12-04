@@ -1,0 +1,183 @@
+# La visite d'Afterglow for ReactOS en français canadien : les mêmes huit pages que `pages.en.toml`, avec les mêmes identifiants et les
+# mêmes commandes. Seuls les mots changent.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# FIRST DRAFT, TO BE REVIEWED BY A FRENCH SPEAKER. Written in Canadian French (fr-CA) by the project's model, not by a translator: the
+# wording, the spacing before colons and the choice of terms for the ReactOS windows (which stay in English on a ReactOS that has no French
+# UI) all want a native reader's eye before this ships to anyone.
+
+schema = 1
+
+[welcome]
+title = "Bienvenue dans Afterglow"
+product = "Afterglow for ReactOS"
+language = "fr-CA"
+language_name = "Français (Canada)"
+back = "&Précédent"
+next = "&Suivant"
+close = "&Fermer"
+startup = "&Afficher au démarrage"
+step = "Étape {n} sur {total}"
+language_label = "Langue"
+
+[[page]]
+id = "welcome"
+title = "Bienvenue dans Afterglow"
+body = """
+Afterglow for ReactOS est une refonte non officielle de ReactOS 0.4.16 par Liminal HQ Labs : le même système, avec une nouvelle apparence, de nouveaux sons et quelques petits correctifs.
+
+Il n'est ni conçu ni approuvé par le projet ReactOS.
+
+Cette courte visite montre ce qui a changé et où trouver les paramètres. Utilisez Suivant et Précédent, ou Page suivante et Page précédente. Appuyez sur Échap pour la fermer.
+"""
+
+[[page]]
+id = "changes"
+title = "Ce qui a changé"
+body = """
+- L'apparence Dusk : un nouveau style visuel, un fond d'écran, des sons et des pointeurs de souris, avec une légère ombre sous le pointeur.
+- Un nouveau bouton Démarrer, une nouvelle bannière du menu Démarrer, de nouveaux jeux de cartes et un nouveau menu de démarrage.
+- Un économiseur d'écran pour l'écran d'ouverture de session.
+
+La liste complète se trouve dans un fichier texte que vous pouvez ouvrir d'ici.
+"""
+
+[[page.action]]
+id = "changes"
+label = "Lire la liste complète"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+when = "exists:%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+
+[[page]]
+id = "look"
+title = "Apparence et couleurs"
+body = """
+Afterglow utilise son propre style visuel, aux couleurs de Dusk, avec le fond d'écran Dusk. Apparence montre le style et le jeu de couleurs utilisés. Le fond d'écran et la taille de l'écran sont aussi ici.
+"""
+
+[[page.action]]
+id = "appearance"
+label = "Apparence"
+icon = "display"
+run = "control.exe"
+args = "desk.cpl,,2"
+
+[[page.action]]
+id = "wallpaper"
+label = "Fond d'écran"
+icon = "desktop"
+run = "control.exe"
+args = "desk.cpl,,0"
+
+[[page.action]]
+id = "resolution"
+label = "Résolution d'écran"
+icon = "display"
+run = "control.exe"
+args = "desk.cpl,,3"
+
+[[page]]
+id = "savers"
+title = "Économiseurs d'écran"
+body = """
+Afterglow ajoute un économiseur d'écran discret pour l'écran d'ouverture de session. Choisissez un économiseur d'écran pour votre bureau, et le délai d'attente, dans les propriétés d'affichage.
+"""
+
+[[page.action]]
+id = "screensaver"
+label = "Économiseur d'écran"
+icon = "display"
+run = "control.exe"
+args = "desk.cpl,,1"
+
+[[page]]
+id = "pointers"
+title = "Pointeurs, sons et polices"
+body = """
+Les jeux de pointeurs s'appliquent tout de suite, avec une légère ombre si vous le voulez. Afterglow apporte aussi un jeu de sons et active le lissage des polices.
+"""
+
+[[page.action]]
+id = "pointers"
+label = "Pointeurs"
+icon = "mouse"
+run = "rundll32.exe"
+args = "shell32.dll,Control_RunDLL main.cpl,@0,1"
+
+[[page.action]]
+id = "sounds"
+label = "Sons"
+icon = "sound"
+run = "control.exe"
+args = "mmsys.cpl,,1"
+
+[[page.action]]
+id = "fonts"
+label = "Dossier des polices"
+icon = "fonts"
+run = "control.exe"
+args = "fonts"
+
+[[page]]
+id = "region"
+title = "Région et menu Démarrer"
+body = """
+Afterglow démarre en anglais (Canada), avec une horloge de 24 heures et des dates au format ISO. Changez ici la région, ou la barre des tâches et le menu Démarrer.
+"""
+
+[[page.action]]
+id = "regional"
+label = "Options régionales"
+icon = "regional"
+run = "control.exe"
+args = "intl.cpl"
+
+[[page.action]]
+id = "startmenu"
+label = "Barre des tâches, menu Démarrer"
+icon = "startmenu"
+run = "rundll32.exe"
+args = "shell32.dll,Options_RunDLL 1"
+
+[[page]]
+id = "more"
+title = "Et encore"
+body = """
+Les propriétés système indiquent le nom et la mémoire de votre ordinateur. Le fichier Lisez-moi donne les détails de cette version et dit où signaler un problème.
+"""
+
+[[page.action]]
+id = "system"
+label = "Propriétés système"
+icon = "system"
+run = "control.exe"
+args = "sysdm.cpl"
+
+[[page.action]]
+id = "readme"
+label = "Lisez-moi"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\README-AFTERGLOW.txt"
+when = "exists:%SystemRoot%\\README-AFTERGLOW.txt"
+
+[[page]]
+id = "credits"
+title = "Crédits et licences"
+body = """
+ReactOS est l'œuvre de l'équipe ReactOS. Les ajouts d'Afterglow sont © 2026 Liminal HQ.
+
+Les licences, et l'offre écrite du code source, se trouvent dans le fichier Lisez-moi.
+"""
+
+[[page.action]]
+id = "licences"
+label = "Licences"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\README-AFTERGLOW.txt"
+when = "exists:%SystemRoot%\\README-AFTERGLOW.txt"

@@ -4,11 +4,11 @@
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
 //! ```text
-//! porchlight-pages check FILE [--json] [--deny-warnings] [--system-root PATH]
+//! porchlight-pages check FILE... [--json] [--deny-warnings] [--system-root PATH]
 //! porchlight-pages describe FILE
 //! ```
 //!
-//! `check` reads the file the way the program does, then lints it: images beside the file, built-in icons, the programs actions may run
+//! `check` reads each file the way the program does, then lints it: images beside the file, built-in icons, the programs actions may run
 //! and text that may not fit. Exit codes: 0 fine, 1 problems (a warning counts with `--deny-warnings`), 2 usage or an unreadable file.
 //! `describe` prints each page as plain text, the form the program's golden tests use.
 
@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use porchlight_model::lint::{Environment, Finding, Level, lint};
+use porchlight_model::pages::check_set;
 use porchlight_model::{Pages, Problem, describe};
 
 /// The machine as the checker sees it: a system root that `--system-root` sets (the disc's `C:\ReactOS` by default) and the pages file's folder.
@@ -45,7 +46,7 @@ impl Environment for Host {
 
 fn usage() -> ExitCode {
 	eprintln!(
-		"usage: porchlight-pages check FILE [--json] [--deny-warnings] [--system-root PATH]\n       porchlight-pages describe FILE"
+		"usage: porchlight-pages check FILE... [--json] [--deny-warnings] [--system-root PATH]\n       porchlight-pages describe FILE"
 	);
 	ExitCode::from(2)
 }
@@ -55,7 +56,7 @@ fn main() -> ExitCode {
 	let Some(command) = args.next() else {
 		return usage();
 	};
-	let mut file: Option<String> = None;
+	let mut files: Vec<String> = Vec::new();
 	let mut json = false;
 	let mut deny_warnings = false;
 	let mut system_root = String::from("C:\\ReactOS");
@@ -68,73 +69,112 @@ fn main() -> ExitCode {
 				None => return usage(),
 			},
 			other if other.starts_with("--") => return usage(),
-			other if file.is_none() => file = Some(other.to_string()),
-			_ => return usage(),
+			other => files.push(other.to_string()),
 		}
 	}
-	let Some(file) = file else { return usage() };
-	let text = match std::fs::read_to_string(&file) {
-		Ok(text) => text,
-		Err(error) => {
-			eprintln!("porchlight-pages: cannot read {file}: {error}");
-			return ExitCode::from(2);
+	if files.is_empty() {
+		return usage();
+	}
+	let mut texts = Vec::new();
+	for file in &files {
+		match std::fs::read_to_string(file) {
+			Ok(text) => texts.push(text),
+			Err(error) => {
+				eprintln!("porchlight-pages: cannot read {file}: {error}");
+				return ExitCode::from(2);
+			}
 		}
-	};
+	}
 	match command.as_str() {
-		"check" => check(&file, &text, system_root, json, deny_warnings),
-		"describe" => match Pages::parse(&text) {
+		"check" => check(&files, &texts, &system_root, json, deny_warnings),
+		"describe" if files.len() == 1 => match Pages::parse(&texts[0]) {
 			Ok(pages) => {
 				for index in 0..pages.pages.len() {
 					println!("{}\n---", describe(&pages, index).trim_end());
 				}
 				ExitCode::SUCCESS
 			}
-			Err(problems) => report(
-				&file,
-				&problems
-					.into_iter()
-					.map(|problem| Finding {
-						level: Level::Error,
-						problem,
-					})
-					.collect::<Vec<_>>(),
-				json,
-				false,
-			),
+			Err(problems) => {
+				let findings = errors(problems);
+				if report(&files[0], &findings, json, false) {
+					ExitCode::from(1)
+				} else {
+					ExitCode::SUCCESS
+				}
+			}
 		},
 		_ => usage(),
 	}
 }
 
-fn check(file: &str, text: &str, system_root: String, json: bool, deny_warnings: bool) -> ExitCode {
-	let pages = match Pages::parse(text) {
-		Ok(pages) => pages,
-		Err(problems) => {
-			let findings: Vec<Finding> = problems
-				.into_iter()
-				.map(|problem| Finding {
-					level: Level::Error,
-					problem,
-				})
-				.collect();
-			return report(file, &findings, json, deny_warnings);
-		}
-	};
-	let folder = Path::new(file)
-		.parent()
-		.map_or_else(|| PathBuf::from("."), Path::to_path_buf);
-	let mut variables = HashMap::new();
-	variables.insert("systemroot".to_string(), system_root.clone());
-	variables.insert("windir".to_string(), system_root.clone());
-	let host = Host {
-		system_root,
-		folder,
-		variables,
-	};
-	report(file, &lint(&pages, &host), json, deny_warnings)
+fn errors(problems: Vec<Problem>) -> Vec<Finding> {
+	problems
+		.into_iter()
+		.map(|problem| Finding {
+			level: Level::Error,
+			problem,
+		})
+		.collect()
 }
 
-fn report(file: &str, findings: &[Finding], json: bool, deny_warnings: bool) -> ExitCode {
+/// Checks each file, then, when there is more than one, that together they are one tour in several languages.
+fn check(
+	files: &[String],
+	texts: &[String],
+	system_root: &str,
+	json: bool,
+	deny_warnings: bool,
+) -> ExitCode {
+	let mut failed = false;
+	let mut parsed: Vec<(&str, Pages)> = Vec::new();
+	for (file, text) in files.iter().zip(texts) {
+		match Pages::parse(text) {
+			Ok(pages) => {
+				let folder = Path::new(file)
+					.parent()
+					.map_or_else(|| PathBuf::from("."), Path::to_path_buf);
+				let mut variables = HashMap::new();
+				variables.insert("systemroot".to_string(), system_root.to_string());
+				variables.insert("windir".to_string(), system_root.to_string());
+				let host = Host {
+					system_root: system_root.to_string(),
+					folder,
+					variables,
+				};
+				failed |= report(file, &lint(&pages, &host), json, deny_warnings);
+				parsed.push((file, pages));
+			}
+			Err(problems) => failed |= report(file, &errors(problems), json, deny_warnings),
+		}
+	}
+	if files.len() > 1 && parsed.len() == files.len() {
+		let refs: Vec<(&str, &Pages)> = parsed.iter().map(|(name, pages)| (*name, pages)).collect();
+		let set = check_set(&refs);
+		let findings: Vec<Finding> = set
+			.into_iter()
+			.map(|message| Finding {
+				level: Level::Error,
+				problem: Problem::new(1, message),
+			})
+			.collect();
+		if !findings.is_empty() || !json {
+			failed |= report(
+				&format!("{} files as one tour", files.len()),
+				&findings,
+				json,
+				deny_warnings,
+			);
+		}
+	}
+	if failed {
+		ExitCode::from(1)
+	} else {
+		ExitCode::SUCCESS
+	}
+}
+
+/// Prints one file's findings and says whether they fail the check.
+fn report(file: &str, findings: &[Finding], json: bool, deny_warnings: bool) -> bool {
 	let errors = findings
 		.iter()
 		.filter(|finding| finding.level == Level::Error)
@@ -180,11 +220,7 @@ fn report(file: &str, findings: &[Finding], json: bool, deny_warnings: bool) -> 
 			println!("{file}: ok ({warnings} warnings)");
 		}
 	}
-	if failed {
-		ExitCode::from(1)
-	} else {
-		ExitCode::SUCCESS
-	}
+	failed
 }
 
 fn escape(text: &str) -> String {

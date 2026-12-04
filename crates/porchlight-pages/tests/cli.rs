@@ -14,7 +14,7 @@ fn run(args: &[&str]) -> Output {
 }
 
 fn shipped() -> PathBuf {
-	Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pages/afterglow/pages.en-CA.toml")
+	Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pages/afterglow/pages.en.toml")
 }
 
 fn scratch(name: &str, text: &str) -> PathBuf {
@@ -123,4 +123,34 @@ fn usage_and_unreadable_files_exit_2() {
 	assert_eq!(run(&["check"]).status.code(), Some(2));
 	assert_eq!(run(&["check", "/no/such/file.toml"]).status.code(), Some(2));
 	assert_eq!(run(&["frobnicate", "x"]).status.code(), Some(2));
+}
+
+#[test]
+fn two_languages_are_checked_as_one_tour() {
+	let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../pages/afterglow");
+	let (en, fr) = (dir.join("pages.en.toml"), dir.join("pages.fr.toml"));
+	let output = run(&[
+		"check",
+		en.to_str().unwrap(),
+		fr.to_str().unwrap(),
+		"--deny-warnings",
+	]);
+	assert_eq!(
+		output.status.code(),
+		Some(0),
+		"{}",
+		String::from_utf8_lossy(&output.stdout)
+	);
+	assert!(String::from_utf8_lossy(&output.stdout).contains("2 files as one tour: ok"));
+	let broken = std::fs::read_to_string(&fr)
+		.unwrap()
+		.replace("args = \"desk.cpl,,2\"", "args = \"desk.cpl,,7\"");
+	let path = scratch("pages.fr.toml", &broken);
+	let output = run(&["check", en.to_str().unwrap(), path.to_str().unwrap()]);
+	assert_eq!(output.status.code(), Some(1));
+	assert!(
+		String::from_utf8_lossy(&output.stdout).contains("actions of page `look` differ"),
+		"{}",
+		String::from_utf8_lossy(&output.stdout)
+	);
 }

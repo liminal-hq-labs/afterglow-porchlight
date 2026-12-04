@@ -26,8 +26,8 @@ There is nothing to install yet. From a checkout, with the Rust toolchain in `ru
 
 ```sh
 # check a pages file, or print each page as plain text
-cargo run -p porchlight-pages -- check pages/afterglow/pages.en-CA.toml
-cargo run -p porchlight-pages -- describe pages/afterglow/pages.en-CA.toml
+cargo run -p porchlight-pages -- check pages/afterglow/pages.en.toml
+cargo run -p porchlight-pages -- describe pages/afterglow/pages.en.toml
 
 # build AGPORCH.EXE for ReactOS, check it, and run it under Wine
 bash platforms/win32/build.sh

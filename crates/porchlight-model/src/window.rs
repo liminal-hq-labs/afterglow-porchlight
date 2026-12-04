@@ -115,9 +115,11 @@ pub fn window_title(pages: &Pages, index: usize) -> String {
 	title_for(&pages.welcome.title, &pages.pages[index].title)
 }
 
-/// "Step n of N" for the band.
-pub fn step_text(index: usize, total: usize) -> String {
-	alloc::format!("Step {} of {}", index + 1, total)
+/// "Step n of N" for the band, in the tour's own words: `{n}` and `{total}` in the template become the numbers.
+pub fn step_text(template: &str, index: usize, total: usize) -> String {
+	template
+		.replace("{n}", &alloc::format!("{}", index + 1))
+		.replace("{total}", &alloc::format!("{total}"))
 }
 
 /// The command line of an action: the program quoted, then its arguments as written (already expanded).

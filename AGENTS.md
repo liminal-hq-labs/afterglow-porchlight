@@ -124,7 +124,7 @@ README.md SPEC.md AGENTS.md CLAUDE.md LICENSE-APACHE LICENSE-MIT
 .editorconfig .gitattributes .markdownlint.jsonc .gitignore rustfmt.toml rust-toolchain.toml Cargo.toml
 assets/        hero banner
 crates/        porchlight-model (no_std page model) and porchlight-pages (the host checker)
-pages/         the tours: afterglow/pages.en-CA.toml
+pages/         the tours: afterglow/pages.en.toml
 schema/        pages.schema.json, the pages file contract
 platforms/     win32: the ReactOS program, its own workspace, target, linker settings, build and check scripts
 docs/          decisions, ids (the decision-id registry), plan and project notes

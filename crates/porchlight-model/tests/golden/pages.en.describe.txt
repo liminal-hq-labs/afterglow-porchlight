@@ -27,7 +27,7 @@ Step 3 of 8
 
 Look and colours
 
-Afterglow comes in five palettes, each dark or light: Dusk, Ember, Aurora, Graphite and Indigo. Pick one under Appearance. The wallpaper and the screen size are here too.
+Afterglow uses its own visual style in the Dusk colours, with the Dusk wallpaper. Appearance shows the style and the colour scheme in use. The wallpaper and the screen size are here too.
 
 [appearance] Appearance → control.exe desk.cpl,,2
 [wallpaper] Wallpaper → control.exe desk.cpl,,0
@@ -38,7 +38,7 @@ Step 4 of 8
 
 Screen savers
 
-Afterglow adds its own screen savers, and a quiet one for the logon screen. Choose one, and how long to wait, in Display Properties.
+Afterglow adds a quiet screen saver for the logon screen. Choose a screen saver for your own desktop, and how long to wait, in Display Properties.
 
 [screensaver] Screen saver → control.exe desk.cpl,,1
 ---

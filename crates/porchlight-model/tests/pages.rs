@@ -362,7 +362,7 @@ fn the_schema_lists_the_keys_the_model_reads() {
 
 #[test]
 fn the_shipped_tour_is_valid_clean_and_described() {
-	let path = root().join("pages/afterglow/pages.en-CA.toml");
+	let path = root().join("pages/afterglow/pages.en.toml");
 	let pages = Pages::parse(&std::fs::read_to_string(&path).unwrap())
 		.unwrap_or_else(|problems| panic!("{problems:?}"));
 	assert_eq!(pages.pages.len(), 8);
@@ -372,7 +372,7 @@ fn the_shipped_tour_is_valid_clean_and_described() {
 	let description: String = (0..pages.pages.len())
 		.map(|index| format!("{}\n---\n", describe(&pages, index).trim_end()))
 		.collect();
-	let golden = root().join("crates/porchlight-model/tests/golden/pages.en-CA.describe.txt");
+	let golden = root().join("crates/porchlight-model/tests/golden/pages.en.describe.txt");
 	if std::env::var_os("WLC_UPDATE_GOLDEN").is_some() {
 		std::fs::write(&golden, &description).unwrap();
 	}

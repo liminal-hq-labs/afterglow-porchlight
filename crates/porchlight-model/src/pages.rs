@@ -15,7 +15,19 @@ use crate::toml::{self, Item, Problem, Table, Value};
 
 /// The keys each table of a pages file may have. `schema/pages.schema.json` lists the same ones, and a test keeps the two equal.
 pub const ROOT_KEYS: &[&str] = &["schema", "welcome", "page"];
-pub const WELCOME_KEYS: &[&str] = &["title", "product", "allow_external_run"];
+pub const WELCOME_KEYS: &[&str] = &[
+	"title",
+	"product",
+	"allow_external_run",
+	"language",
+	"language_name",
+	"back",
+	"next",
+	"close",
+	"startup",
+	"step",
+	"language_label",
+];
 pub const PAGE_KEYS: &[&str] = &["id", "title", "image", "alt", "body", "action"];
 pub const ACTION_KEYS: &[&str] = &["id", "label", "icon", "run", "args", "when"];
 
@@ -38,6 +50,40 @@ pub struct Welcome {
 	pub product: String,
 	/// Whether an action may run a program outside `%SystemRoot%` and the pages file's own folder.
 	pub allow_external_run: bool,
+	/// The language of the words, as a tag such as `en` or `fr-CA`. A tour with more than one language file needs it in each.
+	pub language: Option<String>,
+	/// The language's name in itself, such as `Français (Canada)`: what the language list shows.
+	pub language_name: Option<String>,
+	/// The words around the pages, in this language; each is `None` for the English default.
+	pub back: Option<String>,
+	pub next: Option<String>,
+	pub close: Option<String>,
+	pub startup: Option<String>,
+	/// "Step {n} of {total}".
+	pub step: Option<String>,
+	pub language_label: Option<String>,
+}
+
+impl Welcome {
+	/// The word for Back, with its `&` mnemonic.
+	pub fn back_text(&self) -> &str {
+		self.back.as_deref().unwrap_or("&Back")
+	}
+	pub fn next_text(&self) -> &str {
+		self.next.as_deref().unwrap_or("&Next")
+	}
+	pub fn close_text(&self) -> &str {
+		self.close.as_deref().unwrap_or("&Close")
+	}
+	pub fn startup_text(&self) -> &str {
+		self.startup.as_deref().unwrap_or("&Show this at startup")
+	}
+	pub fn step_template(&self) -> &str {
+		self.step.as_deref().unwrap_or("Step {n} of {total}")
+	}
+	pub fn language_label_text(&self) -> &str {
+		self.language_label.as_deref().unwrap_or("Language")
+	}
 }
 
 /// A condition on an action row: when it is false the row is hidden.
@@ -207,10 +253,62 @@ fn welcome(table: &Table, problems: &mut Vec<Problem>) -> Welcome {
 	let title = required_text(table, "title", MAX_TITLE, problems);
 	let product = required_text(table, "product", MAX_TITLE, problems);
 	let allow_external_run = optional_bool(table, "allow_external_run", problems).unwrap_or(false);
+	let language = optional_text(table, "language", problems);
+	if let (Some(tag), Some(item)) = (&language, table.get("language"))
+		&& !valid_language_tag(tag)
+	{
+		problems.push(Problem::new(
+			item.line,
+			format!("the language `{tag}` must be a tag such as `en` or `fr-CA`"),
+		));
+	}
+	let language_name = optional_text(table, "language_name", problems);
+	if language.is_some() != language_name.is_some() {
+		problems.push(Problem::new(
+			table.line.max(1),
+			"`language` and `language_name` go together: give both or neither",
+		));
+	}
+	let mut words = |key: &str| {
+		let text = optional_text(table, key, problems)?;
+		if text.is_empty() || text.chars().count() > MAX_LABEL {
+			let line = table.get(key).map_or(table.line, |item| item.line);
+			problems.push(Problem::new(
+				line,
+				format!("`{key}` must be 1 to {MAX_LABEL} characters"),
+			));
+			return None;
+		}
+		Some(text)
+	};
+	let (back, next, close, startup, language_label) = (
+		words("back"),
+		words("next"),
+		words("close"),
+		words("startup"),
+		words("language_label"),
+	);
+	let step = optional_text(table, "step", problems);
+	if let (Some(text), Some(item)) = (&step, table.get("step"))
+		&& !(text.contains("{n}") && text.contains("{total}"))
+	{
+		problems.push(Problem::new(
+			item.line,
+			"`step` must contain `{n}` and `{total}`",
+		));
+	}
 	Welcome {
 		title,
 		product,
 		allow_external_run,
+		language,
+		language_name,
+		back,
+		next,
+		close,
+		startup,
+		step,
+		language_label,
 	}
 }
 
@@ -306,6 +404,19 @@ fn action(table: &Table, problems: &mut Vec<Problem>) -> Action {
 		when,
 		line: table.line,
 	}
+}
+
+/// A language tag: two or three lower case letters, then optionally `-` and two capital letters (`en`, `fr-CA`).
+pub fn valid_language_tag(text: &str) -> bool {
+	let (primary, region) = match text.split_once('-') {
+		Some((primary, region)) => (primary, Some(region)),
+		None => (text, None),
+	};
+	(2..=3).contains(&primary.len())
+		&& primary.chars().all(|c| c.is_ascii_lowercase())
+		&& region.is_none_or(|region| {
+			region.len() == 2 && region.chars().all(|c| c.is_ascii_uppercase())
+		})
 }
 
 /// An id is lower case letters, digits and `-`, 1 to 32 characters, starting with a letter or digit.
@@ -476,4 +587,73 @@ pub fn describe(pages: &Pages, index: usize) -> String {
 		out.push('\n');
 	}
 	out
+}
+
+/// The problems in a set of language files that should be one tour in several languages: each names its language, the languages differ, and
+/// every file has the same pages and the same actions (ids, programs, arguments and conditions) in the same order. Only words may differ.
+/// `files` pairs a name for messages with the parsed tour.
+pub fn check_set(files: &[(&str, &Pages)]) -> Vec<String> {
+	let mut problems = Vec::new();
+	if files.len() < 2 {
+		return problems;
+	}
+	let mut tags: Vec<&str> = Vec::new();
+	for (name, pages) in files {
+		match &pages.welcome.language {
+			None => problems.push(format!("{name}: the tour has more than one language file, so `[welcome]` needs `language` and `language_name`")),
+			Some(tag) => {
+				if tags.contains(&tag.as_str()) {
+					problems.push(format!("{name}: the language `{tag}` is used by another file too"));
+				}
+				tags.push(tag);
+			}
+		}
+	}
+	let (base_name, base) = files[0];
+	for (name, pages) in &files[1..] {
+		let ids = |tour: &Pages| {
+			tour.pages
+				.iter()
+				.map(|page| page.id.clone())
+				.collect::<Vec<_>>()
+		};
+		if ids(base) != ids(pages) {
+			problems.push(format!(
+				"{name}: the pages are {:?} and {base_name} has {:?}",
+				ids(pages),
+				ids(base)
+			));
+			continue;
+		}
+		if base.welcome.allow_external_run != pages.welcome.allow_external_run {
+			problems.push(format!(
+				"{name}: `allow_external_run` differs from {base_name}"
+			));
+		}
+		for (a, b) in base.pages.iter().zip(&pages.pages) {
+			let key = |action: &Action| {
+				(
+					action.id.clone(),
+					action.run.clone(),
+					action.args.clone(),
+					action.when.clone(),
+					action.icon.clone(),
+				)
+			};
+			let (left, right): (Vec<_>, Vec<_>) = (
+				a.actions.iter().map(key).collect(),
+				b.actions.iter().map(key).collect(),
+			);
+			if left != right {
+				problems.push(format!("{name}: the actions of page `{}` differ from {base_name} (the ids, programs, arguments, conditions and icons must be the same; only the labels may change)", a.id));
+			}
+			if a.image != b.image {
+				problems.push(format!(
+					"{name}: the image of page `{}` differs from {base_name}",
+					a.id
+				));
+			}
+		}
+	}
+	problems
 }

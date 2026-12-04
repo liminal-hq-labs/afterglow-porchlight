@@ -85,7 +85,11 @@ fn titles_and_steps() {
 		window_title(&pages, 0),
 		"Welcome to Afterglow \u{2014} Look"
 	);
-	assert_eq!(step_text(2, 8), "Step 3 of 8");
+	assert_eq!(step_text("Step {n} of {total}", 2, 8), "Step 3 of 8");
+	assert_eq!(
+		step_text("\u{c9}tape {n} sur {total}", 0, 8),
+		"\u{c9}tape 1 sur 8"
+	);
 }
 
 #[test]

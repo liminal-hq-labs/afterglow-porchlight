@@ -25,7 +25,7 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 | `porchlight-model` | `crates/porchlight-model` | `no_std` with `alloc`: the TOML subset parser, the page types, `when` conditions, lints and `describe()`. The program and the checker both use it |
 | `porchlight-pages` | `crates/porchlight-pages` | The host command that validates, lints and describes a pages file |
 | The schema | `schema/pages.schema.json` | The contract of a pages file (JSON Schema, draft 2020-12), vendored by the Remix Builder |
-| The Afterglow tour | `pages/afterglow/pages.en-CA.toml` | The eight pages the program ships with |
+| The Afterglow tour | `pages/afterglow/pages.en.toml` | The eight pages the program ships with |
 | `AGPORCH.EXE` | `platforms/win32` | The ReactOS program: its own workspace, `no_std`, Pentium, Unicode Win32, built reproducibly |
 
 ## Behaviour

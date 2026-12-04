@@ -1,0 +1,37 @@
+# A fixture for the language list: a tour in a made-up language with 5 pages, which no real tour is checked against.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+schema = 1
+
+[welcome]
+title = "Test tour yy"
+product = "Test"
+language = "yy"
+language_name = "Test language Y"
+
+[[page]]
+id = "p1"
+title = "Page 1"
+body = "Words of page 1 in Test language Y."
+
+[[page]]
+id = "p2"
+title = "Page 2"
+body = "Words of page 2 in Test language Y."
+
+[[page]]
+id = "p3"
+title = "Page 3"
+body = "Words of page 3 in Test language Y."
+
+[[page]]
+id = "p4"
+title = "Page 4"
+body = "Words of page 4 in Test language Y."
+
+[[page]]
+id = "p5"
+title = "Page 5"
+body = "Words of page 5 in Test language Y."
