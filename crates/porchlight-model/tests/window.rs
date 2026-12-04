@@ -206,3 +206,9 @@ fn the_language_picker_sits_under_the_body_with_its_button_beside_it_and_leaves_
 		assert_eq!(boxes.below, boxes.note.y + boxes.note.height);
 	}
 }
+
+#[test]
+fn remember_is_a_switch() {
+	assert!(Switches::parse_text("x /play next,close /remember").remember);
+	assert!(!Switches::parse_text("x /play next,close").remember);
+}

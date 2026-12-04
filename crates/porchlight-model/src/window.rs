@@ -209,6 +209,8 @@ pub struct Switches {
 	pub play: Option<String>,
 	/// `/playms MS`: the time between `/play` steps, 700 ms when absent. A slow machine needs seconds for a settings window to open.
 	pub play_ms: Option<u32>,
+	/// `/remember`: a `/play` run saves the page it ends on, as a person's own close does, for tests of the saved settings.
+	pub remember: bool,
 	/// `/countpages`: exit with the number of pages read, for tests of a remix's pages file.
 	pub count_pages: bool,
 	/// `/countlanguages`: exit with the number of language files read.
@@ -232,6 +234,7 @@ impl Switches {
 				"/startup" => switches.startup = true,
 				"/selftest" => switches.selftest = true,
 				"/noanim" => switches.no_animation = true,
+				"/remember" => switches.remember = true,
 				"/countpages" => switches.count_pages = true,
 				"/countlanguages" => switches.count_languages = true,
 				"/playms" => {

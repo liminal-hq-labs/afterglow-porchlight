@@ -66,7 +66,7 @@ Recommended identifiers:
 
 ## 3. Content model
 
-**Pages are data.** The repository holds `pages/afterglow/pages.en.toml` and its images; the build compiles them into the program. At start the program looks for `%SystemRoot%\Afterglow\Porchlight\pages.toml` (and `pages.<locale>.toml`); if found and valid it wins, else the embedded pages show. A remixer edits text, never Rust.
+**Pages are data.** The repository holds `pages/afterglow/pages.en.toml` and its images; the build compiles them into the program. At start the program looks for `pages.toml` and `pages.<locale>.toml` in its own folder, `%ProgramFiles%\Afterglow\Porchlight\` (WLC-43 replaced the plan's `%SystemRoot%\Afterglow\Porchlight\`); if found and valid it wins, else the embedded pages show. A remixer edits text, never Rust.
 
 **Format: TOML, a strict subset** (tables, arrays of tables, strings including `"""` blocks, integers, booleans), parsed at run time by a small `no_std` parser (about 500 lines), fuzzed on the host against the `toml` crate. The INI alternative (`GetPrivateProfileStringW`, zero code, as ReactOS's `welcome.ini`) cannot hold paragraphs well (OWNER DECISION 7).
 
@@ -136,7 +136,7 @@ when = "exists:%SystemRoot%\\system32\\desk.cpl"   # hide the row when false
 **Not embedding it — three levels:**
 
 - **(a) Fork build switch.** `set(AFTERGLOW_WELCOME "autostart" CACHE STRING …)` with `autostart`, `menu` (program and shortcut, no `Run` value) and `off` (nothing). The module's `CMakeLists.txt` adds the file, `add_registry_inf(agwelcome_reg.inf)` (only for `autostart`) and the shortcuts INF accordingly; `add_registry_inf` is global, so no ReactOS INF is edited. CI: a `workflow_dispatch` input `welcome` (choice, default `autostart`) passed by `scripts/ci-build.sh` as `-DAFTERGLOW_WELCOME=…`; pull requests always build the default.
-- **(b) rl recipes and remixes.** A `[welcome]` table: `enabled = true|false` (false drops the file, the shortcut and the `Run` value from the payload), `autostart = true|false`, `pages = "welcome/pages.toml"` (a folder copied to `%SystemRoot%\Afterglow\Porchlight\`). Pattern defaults: `afterglow` and `dark` on; `minimal`, `retro`, `kiosk` and `quill-style` off (a slim custom environment stays slim). Section 6.
+- **(b) rl recipes and remixes.** A `[welcome]` table: `enabled = true|false` (false drops the file, the shortcut and the `Run` value from the payload), `autostart = true|false`, `pages = "welcome/pages.toml"` (a folder copied to `%ProgramFiles%\Afterglow\Porchlight\`, beside the program: WLC-43). Pattern defaults: `afterglow` and `dark` on; `minimal`, `retro`, `kiosk` and `quill-style` off (a slim custom environment stays slim). Section 6.
 - **(c) Registry switch.** `HKLM\Software\Liminal HQ\Afterglow Porchlight` `Autostart = 0` stops every automatic start on that machine; a remix or an admin sets it with one `.reg` file and the menu entry still works.
 
 ## 5. How it gets into the fork

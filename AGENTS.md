@@ -94,6 +94,7 @@ Use `#` comments for shell, YAML, TOML and Dockerfiles, and an XML comment for S
 - **Pages are data.** Words, pages and buttons live in a pages file, never in Rust. The schema (`schema/pages.schema.json`) and `porchlight-model` change together, and a test keeps them equal.
 - **Windows NT only, Unicode only.** Win32 calls are `…W` entry points imported by name and listed in `platforms/win32/imports.allow`; no Windows 9x, no C runtime, no network.
 - **No writable data in the program.** `/MERGE:.data=.rdata` makes statics read-only, so state lives on the heap and in window data.
+- **Settings go through `porchlight-settings`.** The program never reads or writes the registry for a setting itself (WLC-37); a new setting is a new `Key` with its type, scope and default, a registry name and a test.
 - **Shared with other tools as data only.** The Remix Builder and Lintel get the schema file, not a crate (WLC-10).
 
 - **SPEC first.** A change to behaviour, interfaces, settings or defaults updates `SPEC.md` in the same change.
@@ -124,12 +125,12 @@ State exactly what was and was not run when reporting results.
 README.md SPEC.md AGENTS.md CLAUDE.md LICENSE-APACHE LICENSE-MIT
 .editorconfig .gitattributes .markdownlint.jsonc .gitignore rustfmt.toml rust-toolchain.toml Cargo.toml
 assets/        hero banner
-crates/        porchlight-model (no_std page model) and porchlight-pages (the host checker)
+crates/        porchlight-model (no_std page model), porchlight-settings (the settings backend) and porchlight-pages (the host checker)
 pages/         the tours: afterglow/pages.en.toml
 schema/        pages.schema.json, the pages file contract
 art/           the icon: masters and renderer (`gen_icons.py`, `render_icons.py`), the golden `SUMS`, `contact_sheet.py` for review
 platforms/     win32: the ReactOS program, its own workspace, target, linker settings, build and check scripts
-docs/          decisions, ids (the decision-id registry), plan and project notes
+docs/          decisions, ids (the decision-id registry), plan, settings and project notes
 scripts/       header check, banner check, decision-id check and next-id.sh, repro and Wine smoke scripts
 .github/       CI workflow, issue and pull request templates, release notes configuration
 ```

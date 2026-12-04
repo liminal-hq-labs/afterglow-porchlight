@@ -6,7 +6,7 @@
 
 # One throwaway Wine prefix and one Wine at a time, on a virtual display. It checks: the window opens and closes (`/selftest`); the "Show
 # this at startup" box writes and then deletes the per-user Run value; an automatic start (`/startup`) is skipped by the machine switch
-# `Autostart = 0` and by the live disc's `MiniNT` key; a remix's pages file under `%SystemRoot%\Afterglow\Porchlight\` is read, and one that
+# `Autostart = 0` and by the live disc's `MiniNT` key; a remix's pages file under `%ProgramFiles%\Afterglow\Porchlight\` is read, as is its `settings.toml`, which a person's own settings file under `%APPDATA%` beats, and one that
 # does not read is ignored; every action of the shipped tour starts its program; and an action that cannot start shows an error box.
 # `/play` presses the buttons from inside, half a second apart. This is Wine: it proves the logic and the registry code, not that ReactOS
 # opens the settings window each button names.
@@ -78,7 +78,9 @@ expect "every button of the tour starts its program" 0 /play next,next,action:0,
 expect "the program ships two languages" 2 /countlanguages
 
 # A remix's pages.
-pages_dir="$prefix/drive_c/windows/Afterglow/Porchlight"
+# the program is 32-bit: under a 64-bit Wine its Program Files is the x86 one, and its folder is the one it reports for itself
+if [ -d "$prefix/drive_c/Program Files (x86)" ]; then program_files="$prefix/drive_c/Program Files (x86)"; else program_files="$prefix/drive_c/Program Files"; fi
+pages_dir="$program_files/Afterglow/Porchlight"
 mkdir -p "$pages_dir"
 cat >"$pages_dir/pages.toml" <<'TOML'
 schema = 1
@@ -113,6 +115,38 @@ wine reg delete 'HKCU\Software\Liminal HQ\Afterglow Porchlight' /v Language /f /
 rm -f "$pages_dir/pages.xx.toml" "$pages_dir/pages.yy.toml"
 printf 'schema = 1\n[welcome]\n' >"$pages_dir/pages.toml"
 expect "a pages file that does not read is ignored for the embedded tour" 8 /countpages
+rm -f "$pages_dir/pages.toml"
+
+# Settings (WLC-37 to WLC-41): a remix's settings.toml gives a default, the person's own file under %APPDATA% beats it, and the registry values
+# the program wrote before the file existed still count.
+appdata="$(wine cmd /c 'echo %APPDATA%' 2>/dev/null | tr -d '\r' | tail -1)"
+appdata_dir="$(wine winepath -u "$appdata" 2>/dev/null | tr -d '\r')"
+settings_file="$appdata_dir/Liminal HQ/Afterglow Porchlight/settings.toml"
+cp "$root/tests/fixtures/pages.xx.toml" "$root/tests/fixtures/pages.yy.toml" "$pages_dir/"
+printf 'version = 1\nlanguage = "yy"\n' >"$pages_dir/settings.toml"
+expect "a remix's settings.toml gives the default language (5 pages)" 5 /countpages
+mkdir -p "$(dirname "$settings_file")"
+printf 'version = 1\nlanguage = "xx"\n' >"$settings_file"
+expect "the person's own settings file beats the remix's default (3 pages)" 3 /countpages
+printf 'lang = "yy"\n' >"$settings_file"
+expect "a settings file from before versions is migrated (5 pages)" 5 /countpages
+rm -f "$pages_dir/settings.toml"
+printf 'version = 1\nlanguage = "xx"\nfuture_key = 1\n' >"$settings_file"
+agporch /play next,close /remember || true
+check "the page the tour closed on is written to the person's file" grep -q '^last_page = 1' "$settings_file"
+check "a key this version does not know is kept" grep -q '^future_key = 1' "$settings_file"
+check "the language stays in the file" grep -q '^language = "xx"' "$settings_file"
+check "the file replaced is kept once as settings.toml.previous" test -f "$settings_file.previous"
+rm -f "$settings_file" "$settings_file.previous" "$pages_dir/pages.xx.toml" "$pages_dir/pages.yy.toml"
+
+# The program's own folder counts when it is named Afterglow\Porchlight, whatever Program Files is called (German ReactOS says Programme).
+own="$prefix/drive_c/Programme/Afterglow/Porchlight"
+mkdir -p "$own"
+cp "$exe" "$own/AGPORCH.EXE"
+cp "$root/tests/fixtures/pages.xx.toml" "$own/"
+code=0
+timeout 40 xvfb-run -a wine "$own/AGPORCH.EXE" /countlanguages >/dev/null 2>&1 || code=$?
+if [ "$code" -eq 1 ]; then echo "ok   a remix's files beside the program, in a Programme folder, are read"; else echo "FAIL the program's own folder: exit $code, wanted 1" >&2; failures=$((failures + 1)); fi
 
 if [ "$failures" -ne 0 ]; then
 	echo "FAIL test-wine: $failures check(s) failed" >&2

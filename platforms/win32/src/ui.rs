@@ -769,7 +769,7 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 					let app = Box::from_raw(app);
 					if app.switches.autoplay_ms.is_none()
 						&& !app.switches.selftest
-						&& app.switches.play.is_none()
+						&& (app.switches.play.is_none() || app.switches.remember)
 						&& app.index != usize::MAX
 					{
 						startup::save_last_page(app.index as u32);

@@ -3,7 +3,7 @@
 // (c) Copyright 2026 Liminal HQ, Scott Morris
 // SPDX-License-Identifier: Apache-2.0 OR MIT
 
-//! The program: the pages are the embedded tour, or a file in `%SystemRoot%\Afterglow\Porchlight\` that a remix put there (WLC-7). With
+//! The program: the pages are the embedded tour, or files in `%ProgramFiles%\Afterglow\Porchlight\` that a remix put there (WLC-7). With
 //! `/startup` it first leaves quietly when the machine switch, the live disc or safe mode says not to start (WLC-8). The window is in
 //! [`ui`], what a button runs is in [`actions`], and the registry is in [`startup`].
 //!
@@ -56,10 +56,10 @@ fn switches() -> Switches {
 	Switches::parse(line)
 }
 
-/// The tour in every language there is: the pages files in `%SystemRoot%\Afterglow\Porchlight\` when any of them reads (a remix owns its
+/// The tour in every language there is: the pages files in `%ProgramFiles%\Afterglow\Porchlight\` (WLC-43) when any of them reads (a remix owns its
 /// words, so its files replace the embedded ones, not add to them), else the embedded tours. Also the folder, when it was used.
 fn load_pages() -> Option<(Vec<Pages>, Option<String>)> {
-	let folder = util::expand("%SystemRoot%\\Afterglow\\Porchlight");
+	let folder = startup::program_folder().unwrap_or_default();
 	let remix: Vec<Pages> = util::list_files(&folder, "pages*.toml")
 		.iter()
 		.filter_map(|path| util::read_text(path))
