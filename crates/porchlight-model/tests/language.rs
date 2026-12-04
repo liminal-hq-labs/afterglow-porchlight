@@ -220,7 +220,7 @@ fn the_welcome_table_checks_its_language_and_words() {
 }
 
 #[test]
-fn page_one_declares_the_language_picker_and_its_windows_language_button() {
+fn page_one_declares_the_language_picker_and_has_no_windows_language_button() {
 	for name in [
 		"pages/afterglow/pages.en.toml",
 		"pages/afterglow/pages.fr.toml",
@@ -231,15 +231,16 @@ fn page_one_declares_the_language_picker_and_its_windows_language_button() {
 			pages.pages[1..].iter().all(|page| !page.language_picker),
 			"{name}: only page 1 has it"
 		);
-		let first = &pages.pages[0].actions[0];
-		assert_eq!(
-			(first.run.as_str(), first.args.as_str()),
-			("control.exe", "intl.cpl"),
-			"{name}: the first action opens Regional Options"
+		assert!(
+			pages.pages[0].actions.is_empty(),
+			"{name}: the Windows language button and its note are gone from page 1"
 		);
 		assert!(
-			pages.welcome.language_note_text().contains("log off")
-				|| pages.welcome.language_note_text().contains("session"),
+			!pages
+				.pages
+				.iter()
+				.flat_map(|page| &page.actions)
+				.any(|a| a.args == "intl.cpl" && a.id == "windows-language"),
 			"{name}"
 		);
 	}
@@ -258,7 +259,7 @@ fn a_set_agrees_on_which_page_has_the_picker() {
 }
 
 #[test]
-fn the_picker_flag_and_note_are_checked() {
+fn the_picker_flag_is_checked_and_the_old_note_refused() {
 	let base = "schema = 1\n[welcome]\ntitle = \"T\"\nproduct = \"P\"\n";
 	let page = |flag: &str| format!("[[page]]\nid = \"a\"\ntitle = \"A\"\nbody = \"b\"\n{flag}\n");
 	assert!(
@@ -269,13 +270,6 @@ fn the_picker_flag_and_note_are_checked() {
 	);
 	assert!(!Pages::parse(&format!("{base}{}", page(""))).unwrap().pages[0].language_picker);
 	assert!(Pages::parse(&format!("{base}{}", page("language_picker = \"yes\""))).is_err());
-	let long = "x".repeat(141);
-	assert!(Pages::parse(&format!("{base}language_note = \"{long}\"\n{}", page(""))).is_err());
-	assert_eq!(
-		Pages::parse(&format!("{base}language_note = \"Note\"\n{}", page("")))
-			.unwrap()
-			.welcome
-			.language_note_text(),
-		"Note"
-	);
+	// the note under the list is gone: a file that still has one is refused
+	assert!(Pages::parse(&format!("{base}language_note = \"Note\"\n{}", page(""))).is_err());
 }

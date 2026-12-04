@@ -68,51 +68,87 @@ pub fn action_grid(count: usize, body_bottom: i32) -> Vec<Box2> {
 		.collect()
 }
 
-/// Where the language list goes on a page that has one, under the body that ends at `body_bottom`: its label, the list, the page's first
-/// action beside it, the note under them, and where the other actions may start. Every number is at 96 DPI.
+/// The language list: a small label and the list at the left of a strip just above the bottom bar's rule, on page 1 only. The list's height
+/// is that of its drop-down; the visible row is about 21 px, like the bar's buttons. Every number is at 96 DPI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PickerBoxes {
+pub struct LanguageBoxes {
 	pub label: Box2,
 	pub list: Box2,
-	pub button: Box2,
-	pub note: Box2,
+}
+
+pub fn language_strip() -> LanguageBoxes {
+	let row = CLIENT_HEIGHT - BAR_HEIGHT - 8 - 21;
+	LanguageBoxes {
+		label: Box2 {
+			x: BAND_WIDTH + MARGIN,
+			y: row + 4,
+			width: 70,
+			height: 16,
+		},
+		list: Box2 {
+			x: BAND_WIDTH + MARGIN + 74,
+			y: row,
+			width: 180,
+			height: 130,
+		},
+	}
+}
+
+/// Where a chooser goes: its label at the left and the Dark and Light pair at the right of one row, then a row of pictures with their
+/// words under them, below the body that ends at `body_bottom`. `below` is where the page's action buttons may start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChooserBoxes {
+	pub label: Box2,
+	pub dark: Box2,
+	pub light: Box2,
+	pub items: Vec<Box2>,
+	/// The picture's own size inside each item box (the words take the rest).
+	pub picture: (i32, i32),
 	pub below: i32,
 }
 
-pub fn picker_boxes(body_bottom: i32) -> PickerBoxes {
+/// The height of the words under a picture.
+pub const CAPTION_HEIGHT: i32 = 16;
+
+pub fn chooser_layout(top: i32, count: usize) -> ChooserBoxes {
 	let left = BAND_WIDTH + MARGIN;
-	let top = body_bottom + MARGIN;
+	let width = CLIENT_WIDTH - MARGIN - left;
 	let label = Box2 {
 		x: left,
-		y: top,
-		width: 120,
+		y: top + 3,
+		width: width - 2 * 64 - 6,
 		height: 16,
 	};
-	let row = top + 18;
-	let list = Box2 {
-		x: left,
-		y: row,
-		width: 200,
-		height: 150,
+	let dark = Box2 {
+		x: left + width - 2 * 64 - 6,
+		y: top,
+		width: 64,
+		height: 22,
 	};
-	let button = Box2 {
-		x: left + 200 + ACTION_GAP,
-		y: row,
-		width: ACTION_WIDTH - 40,
-		height: ACTION_HEIGHT,
+	let light = Box2 {
+		x: dark.x + 64 + 6,
+		..dark
 	};
-	let note = Box2 {
-		x: left,
-		y: row + ACTION_HEIGHT + 6,
-		width: CLIENT_WIDTH - MARGIN - left,
-		height: 32,
-	};
-	PickerBoxes {
+	let count = count.max(1) as i32;
+	let gap = 4;
+	let each = ((width - (count - 1) * gap) / count).min(86);
+	let picture = (each, each * 163 / 180);
+	let y = top + 28;
+	let items = (0..count)
+		.map(|index| Box2 {
+			x: left + index * (each + gap),
+			y,
+			width: each,
+			height: picture.1 + CAPTION_HEIGHT + 2,
+		})
+		.collect();
+	ChooserBoxes {
 		label,
-		list,
-		button,
-		note,
-		below: note.y + note.height,
+		dark,
+		light,
+		items,
+		picture,
+		below: y + picture.1 + CAPTION_HEIGHT + 2,
 	}
 }
 
@@ -291,11 +327,17 @@ pub enum PlayStep {
 	Action(usize),
 	/// Click the "Show this at startup" box.
 	Check,
+	/// Click the n-th choice of the page, counting from 0 over all its choosers.
+	Choose(usize),
+	/// Click the Dark or the Light choice of a chooser's pair.
+	Mode(bool),
+	/// Press Esc where it goes back (out of a shown file), else it does nothing.
+	Escape,
 	/// Press Close.
 	Close,
 }
 
-/// Reads a `/play` script: steps separated by commas, from `next`, `back`, `check`, `close` and `action:N`.
+/// Reads a `/play` script: steps separated by commas, from `next`, `back`, `check`, `close`, `dark`, `light`, `escape`, `action:N` and `choose:N`.
 pub fn parse_play(script: &str) -> Result<Vec<PlayStep>, String> {
 	script
 		.split(',')
@@ -304,14 +346,20 @@ pub fn parse_play(script: &str) -> Result<Vec<PlayStep>, String> {
 			"back" => Ok(PlayStep::Back),
 			"check" => Ok(PlayStep::Check),
 			"close" => Ok(PlayStep::Close),
+			"dark" => Ok(PlayStep::Mode(false)),
+			"light" => Ok(PlayStep::Mode(true)),
+			"escape" => Ok(PlayStep::Escape),
 			other => match other
 				.strip_prefix("action:")
 				.and_then(|n| n.parse::<usize>().ok())
 			{
 				Some(n) => Ok(PlayStep::Action(n)),
-				None => Err(alloc::format!(
-					"`{other}` is not a step: use next, back, check, close or action:N"
-				)),
+				None => match other.strip_prefix("choose:").and_then(|n| n.parse::<usize>().ok()) {
+					Some(n) => Ok(PlayStep::Choose(n)),
+					None => Err(alloc::format!(
+						"`{other}` is not a step: use next, back, check, close, dark, light, escape, action:N or choose:N"
+					)),
+				},
 			},
 		})
 		.collect()
@@ -335,4 +383,13 @@ pub const HCF_HIGHCONTRASTON: u32 = 1;
 /// colours anywhere: the band, the dots and every word use the system's colours, so the scheme's own contrast holds.
 pub fn is_high_contrast(flags: u32) -> bool {
 	flags & HCF_HIGHCONTRASTON != 0
+}
+
+/// The text of a message with its `{token}` placeholders filled in, such as `{label}` and `{program}`.
+pub fn fill(template: &str, values: &[(&str, &str)]) -> String {
+	let mut out = String::from(template);
+	for (token, value) in values {
+		out = out.replace(&alloc::format!("{{{token}}}"), value);
+	}
+	out
 }

@@ -17,3 +17,7 @@ Four lantern options in the Liminal HQ app-icon language (a full-bleed near-blac
 - `contact_sheet.py` draws the review sheet from the options and the survey's sibling frames.
 
 To change option or design: edit `gen_icons.py` or `CHOSEN` in `render_icons.py`, run `python3 art/render_icons.py`, look at the result at 16, 32 and 48 px on classic grey and on the Dusk desktop, and commit the masters, the icon and `SUMS` together.
+
+## Pointer-set pictures
+
+`gen_pointer_previews.py FORK_ROOT OUT_DIR` draws the three pictures of the tour's pointer chooser (WLC-54) from the fork's arrow cursors into `pages/afterglow/images`; the palette previews beside them are the themes repository's own renders (see that folder's README).

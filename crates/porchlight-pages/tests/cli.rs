@@ -67,11 +67,23 @@ fn json_output_is_one_object() {
 	assert_eq!(text.trim().lines().count(), 1);
 }
 
+/// The welcome words and the `[messages]` table of the shipped English tour, as a block for a small test file that is only about something else.
+fn ui_words() -> String {
+	let text = std::fs::read_to_string(shipped()).unwrap();
+	let start = text.find("back = ").unwrap();
+	let end = text.find("[[page]]").unwrap();
+	// the part of `[welcome]` after the title, then the messages table, which the file's own `[welcome]` header precedes
+	let words = &text[start..end];
+	let split = words.find("[messages]").unwrap();
+	format!("{}\n{}", &words[..split], &words[split..])
+}
+
 #[test]
 fn a_missing_image_and_a_foreign_program_are_errors_and_a_long_body_a_warning() {
 	let long = "word ".repeat(300);
 	let text = format!(
-		"schema = 1\n[welcome]\ntitle = \"T\"\nproduct = \"P\"\n[[page]]\nid = \"a\"\ntitle = \"A\"\nimage = \"missing.bmp\"\nalt = \"x\"\nbody = \"{long}\"\n[[page.action]]\nid = \"q\"\nlabel = \"Q\"\nrun = \"C:\\\\Quill\\\\q.exe\"\n"
+		"schema = 1\n[welcome]\ntitle = \"T\"\nproduct = \"P\"\n{}[[page]]\nid = \"a\"\ntitle = \"A\"\nimage = \"missing.bmp\"\nalt = \"x\"\nbody = \"{long}\"\n[[page.action]]\nid = \"q\"\nlabel = \"Q\"\nrun = \"C:\\\\Quill\\\\q.exe\"\n",
+		ui_words()
 	);
 	let path = scratch("lint.toml", &text);
 	let output = run(&["check", path.to_str().unwrap()]);
@@ -89,7 +101,8 @@ fn a_missing_image_and_a_foreign_program_are_errors_and_a_long_body_a_warning() 
 fn warnings_fail_only_with_deny_warnings() {
 	let long = "word ".repeat(300);
 	let text = format!(
-		"schema = 1\n[welcome]\ntitle = \"T\"\nproduct = \"P\"\n[[page]]\nid = \"a\"\ntitle = \"A\"\nbody = \"{long}\"\n"
+		"schema = 1\n[welcome]\ntitle = \"T\"\nproduct = \"P\"\n{}[[page]]\nid = \"a\"\ntitle = \"A\"\nbody = \"{long}\"\n",
+		ui_words()
 	);
 	let path = scratch("warn.toml", &text);
 	assert_eq!(
@@ -261,5 +274,19 @@ fn settings_keeps_unknown_keys_and_migrates_an_old_file() {
 			&& written.contains("last_page = 3\n")
 			&& written.contains("mystery = \"kept\"\n"),
 		"{written}"
+	);
+}
+
+#[test]
+fn a_language_file_without_the_ui_words_fails_the_check() {
+	let text = "schema = 1\n[welcome]\ntitle = \"T\"\nproduct = \"P\"\n[[page]]\nid = \"a\"\ntitle = \"A\"\nbody = \"b\"\n";
+	let path = scratch("no-words.toml", text);
+	let output = run(&["check", path.to_str().unwrap()]);
+	assert_eq!(output.status.code(), Some(1));
+	let out = String::from_utf8_lossy(&output.stdout);
+	assert!(
+		out.contains("`[welcome]` lacks `back`")
+			&& out.contains("lacks `keys_help` in `[messages]`"),
+		"{out}"
 	);
 }

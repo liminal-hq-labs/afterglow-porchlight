@@ -15,18 +15,36 @@ title = "Bienvenue dans Afterglow"
 product = "Afterglow for ReactOS"
 language = "fr-CA"
 language_name = "Français (Canada)"
+# Les mots autour des pages. `&` marque la touche Alt; `{n}` et `{total}` sont les numéros de page.
 back = "&Précédent"
 next = "&Suivant"
 close = "&Fermer"
 startup = "&Afficher au démarrage"
 step = "Étape {n} sur {total}"
 language_label = "Langue"
-# Note provisoire : on n'a pas vérifié comment ReactOS applique un changement de langue de Windows.
-language_note = "Un changement de la langue de Windows peut exiger une fermeture de session, ou un redémarrage, pour prendre effet."
+
+# Tous les autres mots du programme. Un fichier de langue doit les avoir tous (`porchlight-pages check` échoue sinon) : `{label}`, `{program}`
+# et `{error}` sont remplacés.
+[messages]
+keys_help = """Tab et Maj+Tab passent d'une commande à l'autre.
+Entrée appuie sur le bouton qui a le focus.
+Alt+S et Alt+P vont à la page suivante et à la page précédente; Page suivante et Page précédente aussi.
+Dans la liste des changements, Page précédente, Page suivante, Début, Fin et la molette la font défiler, et Échap revient à la visite.
+Échap ferme la visite."""
+keys_caption = "Touches"
+not_allowed = "\u00ab\u00a0{label}\u00a0\u00bb est réglé pour lancer \u00ab\u00a0{program}\u00a0\u00bb, qui est hors du dossier système et du dossier de la visite; il n'a donc pas été lancé."
+not_started = "\u00ab\u00a0{label}\u00a0\u00bb n'a pas pu être ouvert.\n\n{program}\nErreur Windows {error}."
+startup_not_saved = "Le réglage du démarrage n'a pas pu être enregistré."
+not_applied = "\u00ab\u00a0{label}\u00a0\u00bb n'a pas pu être appliqué."
+mode_dark = "So&mbre"
+mode_light = "&Clair"
+view_notepad = "Ouvrir dans le &Bloc-notes"
+view_back = "&Retour à la visite"
 
 [[page]]
 id = "welcome"
 title = "Bienvenue dans Afterglow"
+# La liste des langues de la visite, dans une bande au-dessus de la barre du bas. Affichée seulement s'il y a plus d'une langue.
 language_picker = true
 body = """
 Afterglow for ReactOS est une refonte non officielle de ReactOS 0.4.16 par Liminal HQ Labs : le même système, avec une nouvelle apparence, de nouveaux sons et quelques petits correctifs.
@@ -36,13 +54,6 @@ Il n'est ni conçu ni approuvé par le projet ReactOS.
 Cette courte visite montre ce qui a changé et où trouver les paramètres. Utilisez Suivant et Précédent, ou Page suivante et Page précédente. Appuyez sur Échap pour la fermer.
 """
 
-[[page.action]]
-id = "windows-language"
-label = "&Langue de Windows..."
-icon = "regional"
-run = "control.exe"
-args = "intl.cpl"
-
 [[page]]
 id = "changes"
 title = "Ce qui a changé"
@@ -51,27 +62,90 @@ body = """
 - Un nouveau bouton Démarrer, une nouvelle bannière du menu Démarrer, de nouveaux jeux de cartes et un nouveau menu de démarrage.
 - Un économiseur d'écran pour l'écran d'ouverture de session.
 
-La liste complète se trouve dans un fichier texte que vous pouvez ouvrir d'ici.
+La liste complète est un fichier texte; lisez-la ici, ou ouvrez le Lisez-moi.
 """
 
 [[page.action]]
 id = "changes"
 label = "Lire la liste complète"
 icon = "notepad"
-run = "notepad.exe"
-args = "%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+view = "%SystemRoot%\\AFTERGLOW-CHANGES.txt"
 when = "exists:%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+
+[[page.action]]
+id = "readme"
+label = "Ouvrir le Lisez-moi"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\README-AFTERGLOW.txt"
+when = "exists:%SystemRoot%\\README-AFTERGLOW.txt"
 
 [[page]]
 id = "look"
 title = "Apparence et couleurs"
+# Les cinq palettes, chacune sombre ou claire, des thèmes Afterglow. Choisir une palette lance la commande ci-dessous : desk.cpl accepte un
+# jeu de couleurs et une taille avec `/color:` et `/size:` (SETUP-32 dans la fourche). Les images sont des bitmaps 180 x 163 dans le dossier `images` du programme.
 body = """
-Afterglow utilise son propre style visuel, aux couleurs de Dusk, avec le fond d'écran Dusk. Apparence montre le style et le jeu de couleurs utilisés. Le fond d'écran et la taille de l'écran sont aussi ici.
+Afterglow offre cinq palettes, chacune sombre ou claire. Choisissez-en une pour l'utiliser tout de suite, ou ouvrez les Propriétés d'affichage pour la boîte de dialogue complète.
 """
+
+[[page.chooser]]
+id = "palette"
+label = "Jeu de couleurs"
+modes = true
+apply = "command"
+run = "rundll32.exe"
+args = "shell32.dll,Control_RunDLL desk.cpl,,2 /Action:ActivateMSTheme \"/file:%SystemRoot%\\Resources\\Themes\\Afterglow\\afterglow.msstyles\" \"/color:{value}\" /size:Normal"
+current = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ThemeManager|ColorName"
+
+[[page.choice]]
+chooser = "palette"
+id = "dusk"
+label = "Dusk"
+image = "afterglow-preview-dusk.bmp"
+image_light = "afterglow-preview-dusk-light.bmp"
+value = "Dusk"
+value_light = "Dusk Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "ember"
+label = "Ember"
+image = "afterglow-preview-ember.bmp"
+image_light = "afterglow-preview-ember-light.bmp"
+value = "Ember"
+value_light = "Ember Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "aurora"
+label = "Aurora"
+image = "afterglow-preview-aurora.bmp"
+image_light = "afterglow-preview-aurora-light.bmp"
+value = "Aurora"
+value_light = "Aurora Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "graphite"
+label = "Graphite"
+image = "afterglow-preview-graphite.bmp"
+image_light = "afterglow-preview-graphite-light.bmp"
+value = "Graphite"
+value_light = "Graphite Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "indigo"
+label = "Indigo"
+image = "afterglow-preview-indigo.bmp"
+image_light = "afterglow-preview-indigo-light.bmp"
+value = "Indigo"
+value_light = "Indigo Light"
 
 [[page.action]]
 id = "appearance"
-label = "Apparence"
+label = "Propriétés d'affichage"
 icon = "display"
 run = "control.exe"
 args = "desk.cpl,,2"
@@ -93,6 +167,8 @@ args = "desk.cpl,,3"
 [[page]]
 id = "savers"
 title = "Économiseurs d'écran"
+# What exists now: one Afterglow saver, for the logon screen. Later, when Afterglow's own list of savers replaces ReactOS's, this page can
+# say that Afterglow brings its own savers.
 body = """
 Afterglow ajoute un économiseur d'écran discret pour l'écran d'ouverture de session. Choisissez un économiseur d'écran pour votre bureau, et le délai d'attente, dans les propriétés d'affichage.
 """
@@ -107,13 +183,43 @@ args = "desk.cpl,,1"
 [[page]]
 id = "pointers"
 title = "Pointeurs, sons et polices"
+# Choisir un jeu de pointeurs l'applique tout de suite : le programme lit les curseurs du jeu dans la liste des modèles du système et les écrit
+# sous `HKCU\Control Panel\Cursors`. Le jeu par défaut s'appelle `Afterglow Default`, et `ReactOS Default` sur un disque construit avant le changement de nom; `value_alt` trouve l'un ou l'autre.
 body = """
-Les jeux de pointeurs s'appliquent tout de suite, avec une légère ombre si vous le voulez. Afterglow apporte aussi un jeu de sons et active le lissage des polices.
+Choisissez un jeu de pointeurs; il s'applique tout de suite. Afterglow a aussi un jeu de sons et active le lissage des polices.
 """
+
+[[page.chooser]]
+id = "pointer-set"
+label = "Jeu de pointeurs"
+apply = "cursors"
+current = "HKCU\\Control Panel\\Cursors|"
+
+[[page.choice]]
+chooser = "pointer-set"
+id = "default"
+label = "Par défaut"
+image = "afterglow-pointer-default.bmp"
+value = "Afterglow Default"
+value_alt = "ReactOS Default"
+
+[[page.choice]]
+chooser = "pointer-set"
+id = "outline"
+label = "Contour"
+image = "afterglow-pointer-outline.bmp"
+value = "Afterglow Outline"
+
+[[page.choice]]
+chooser = "pointer-set"
+id = "large"
+label = "Grand"
+image = "afterglow-pointer-large.bmp"
+value = "Afterglow Large"
 
 [[page.action]]
 id = "pointers"
-label = "Pointeurs"
+label = "Propriétés de la souris"
 icon = "mouse"
 run = "rundll32.exe"
 args = "shell32.dll,Control_RunDLL main.cpl,@0,1"
@@ -136,7 +242,7 @@ args = "fonts"
 id = "region"
 title = "Région et menu Démarrer"
 body = """
-Afterglow démarre en anglais (Canada), avec une horloge de 24 heures et des dates au format ISO. Changez ici la région, ou la barre des tâches et le menu Démarrer.
+Afterglow démarre en anglais (Canada) avec une horloge de 24 heures et des dates ISO. Changez ici la région, ou la barre des tâches et le menu Démarrer.
 """
 
 [[page.action]]
@@ -157,7 +263,7 @@ args = "shell32.dll,Options_RunDLL 1"
 id = "more"
 title = "Et encore"
 body = """
-Les propriétés système indiquent le nom et la mémoire de votre ordinateur. Le fichier Lisez-moi donne les détails de cette version et dit où signaler un problème.
+Les Propriétés système montrent le nom et la mémoire de votre ordinateur. Le Lisez-moi donne les détails de cette version et où signaler un problème.
 """
 
 [[page.action]]
@@ -181,7 +287,7 @@ title = "Crédits et licences"
 body = """
 ReactOS est l'œuvre de l'équipe ReactOS. Les ajouts d'Afterglow sont © 2026 Liminal HQ.
 
-Les licences, et l'offre écrite du code source, se trouvent dans le fichier Lisez-moi.
+Les licences, et l'offre écrite du code source, sont dans le Lisez-moi.
 """
 
 [[page.action]]

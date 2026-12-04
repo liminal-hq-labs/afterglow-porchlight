@@ -1,5 +1,5 @@
 # The Afterglow for ReactOS tour in English: the eight pages the program shows when no remix puts its own files in
-# `%SystemRoot%\Afterglow\Porchlight\`. A translation is `pages.<language>.toml` beside this file, with the same page and action ids and the
+# `%ProgramFiles%\Afterglow\Porchlight\`. A translation is `pages.<language>.toml` beside this file, with the same page and action ids and the
 # same commands (`porchlight-pages check` compares them); only the words change.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
@@ -22,14 +22,29 @@ close = "&Close"
 startup = "&Show this at startup"
 step = "Step {n} of {total}"
 language_label = "Language"
-# A tentative note: how ReactOS applies a changed Windows language has not been checked.
-language_note = "A change to the Windows language may need you to log off, or restart, to take effect."
+
+# Every other word the program says. A language file must have all of them (`porchlight-pages check` fails without): `{label}`, `{program}`
+# and `{error}` are filled in.
+[messages]
+keys_help = """Tab and Shift+Tab move between the controls.
+Enter presses the button that has the focus.
+Alt+N and Alt+B go to the next and the previous page; so do Page Down and Page Up.
+In a list of changes, Page Up, Page Down, Home, End and the mouse wheel scroll it, and Esc goes back to the tour.
+Esc closes the tour."""
+keys_caption = "Keys"
+not_allowed = "\u201c{label}\u201d is set up to run \u201c{program}\u201d, which is outside the system folder and the tour's own folder, so it was not started."
+not_started = "\u201c{label}\u201d could not be opened.\n\n{program}\nWindows error {error}."
+startup_not_saved = "The startup setting could not be saved."
+not_applied = "\u201c{label}\u201d could not be applied."
+mode_dark = "&Dark"
+mode_light = "&Light"
+view_notepad = "Open in Note&pad"
+view_back = "Back to the &tour"
 
 [[page]]
 id = "welcome"
 title = "Welcome to Afterglow"
-# The tour's language list, under the body, with the Windows language button (the first action) beside it. Shown only when there is more
-# than one language.
+# The tour's language list, in a strip above the bottom bar. Shown only when there is more than one language.
 language_picker = true
 body = """
 Afterglow for ReactOS is an unofficial remaster of ReactOS 0.4.16 by Liminal HQ Labs: the same system with a new look, new sounds and a few quiet fixes.
@@ -39,13 +54,6 @@ It is not made or endorsed by the ReactOS Project.
 This short tour shows what changed and where to find the settings. Use Next and Back, or Page Down and Page Up. Press Esc to close it.
 """
 
-[[page.action]]
-id = "windows-language"
-label = "Windows &language..."
-icon = "regional"
-run = "control.exe"
-args = "intl.cpl"
-
 [[page]]
 id = "changes"
 title = "What changed"
@@ -54,29 +62,90 @@ body = """
 - A new Start button, Start menu banner, card games and boot menu.
 - A logon screen saver.
 
-The full list is in a text file you can open from here.
+The full list is a text file; read it here, or open the Read Me.
 """
 
 [[page.action]]
 id = "changes"
 label = "Read the full list"
 icon = "notepad"
-run = "notepad.exe"
-args = "%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+view = "%SystemRoot%\\AFTERGLOW-CHANGES.txt"
 when = "exists:%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+
+[[page.action]]
+id = "readme"
+label = "Open Read Me"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\README-AFTERGLOW.txt"
+when = "exists:%SystemRoot%\\README-AFTERGLOW.txt"
 
 [[page]]
 id = "look"
 title = "Look and colours"
-# What exists now: the Afterglow visual style in its Dusk colours, and the Dusk wallpaper. Later, when Setup's palette picker and the theme
-# files are merged, this page can say that Afterglow comes in five palettes (Dusk, Ember, Aurora, Graphite and Indigo), each dark or light.
+# The five palettes, each dark or light, from the Afterglow themes. Choosing one runs the command below: desk.cpl takes a colour scheme and a
+# size with `/color:` and `/size:` (SETUP-32 in the fork). The pictures are 180 x 163 bitmaps in the program's `images` folder.
 body = """
-Afterglow uses its own visual style in the Dusk colours, with the Dusk wallpaper. Appearance shows the style and the colour scheme in use. The wallpaper and the screen size are here too.
+Afterglow comes in five palettes, each dark or light. Pick one to use it now, or open Display Properties for the full dialog.
 """
+
+[[page.chooser]]
+id = "palette"
+label = "Colour scheme"
+modes = true
+apply = "command"
+run = "rundll32.exe"
+args = "shell32.dll,Control_RunDLL desk.cpl,,2 /Action:ActivateMSTheme \"/file:%SystemRoot%\\Resources\\Themes\\Afterglow\\afterglow.msstyles\" \"/color:{value}\" /size:Normal"
+current = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ThemeManager|ColorName"
+
+[[page.choice]]
+chooser = "palette"
+id = "dusk"
+label = "Dusk"
+image = "afterglow-preview-dusk.bmp"
+image_light = "afterglow-preview-dusk-light.bmp"
+value = "Dusk"
+value_light = "Dusk Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "ember"
+label = "Ember"
+image = "afterglow-preview-ember.bmp"
+image_light = "afterglow-preview-ember-light.bmp"
+value = "Ember"
+value_light = "Ember Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "aurora"
+label = "Aurora"
+image = "afterglow-preview-aurora.bmp"
+image_light = "afterglow-preview-aurora-light.bmp"
+value = "Aurora"
+value_light = "Aurora Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "graphite"
+label = "Graphite"
+image = "afterglow-preview-graphite.bmp"
+image_light = "afterglow-preview-graphite-light.bmp"
+value = "Graphite"
+value_light = "Graphite Light"
+
+[[page.choice]]
+chooser = "palette"
+id = "indigo"
+label = "Indigo"
+image = "afterglow-preview-indigo.bmp"
+image_light = "afterglow-preview-indigo-light.bmp"
+value = "Indigo"
+value_light = "Indigo Light"
 
 [[page.action]]
 id = "appearance"
-label = "Appearance"
+label = "Open Display Properties"
 icon = "display"
 run = "control.exe"
 args = "desk.cpl,,2"
@@ -114,13 +183,43 @@ args = "desk.cpl,,1"
 [[page]]
 id = "pointers"
 title = "Pointers, sounds and fonts"
+# Choosing a pointer set switches it at once: the program reads the set's cursors from the system's list of schemes and writes them under
+# `HKCU\Control Panel\Cursors`. The default set is `Afterglow Default`, and `ReactOS Default` on a disc built before the rename; `value_alt` finds either.
 body = """
-Pointer schemes apply at once, with a soft shadow if you want it. Afterglow also has a set of sounds, and turns font smoothing on.
+Choose a pointer set; it applies at once. Afterglow also has a set of sounds, and turns font smoothing on.
 """
+
+[[page.chooser]]
+id = "pointer-set"
+label = "Pointer set"
+apply = "cursors"
+current = "HKCU\\Control Panel\\Cursors|"
+
+[[page.choice]]
+chooser = "pointer-set"
+id = "default"
+label = "Default"
+image = "afterglow-pointer-default.bmp"
+value = "Afterglow Default"
+value_alt = "ReactOS Default"
+
+[[page.choice]]
+chooser = "pointer-set"
+id = "outline"
+label = "Outline"
+image = "afterglow-pointer-outline.bmp"
+value = "Afterglow Outline"
+
+[[page.choice]]
+chooser = "pointer-set"
+id = "large"
+label = "Large"
+image = "afterglow-pointer-large.bmp"
+value = "Afterglow Large"
 
 [[page.action]]
 id = "pointers"
-label = "Pointers"
+label = "Open Mouse Properties"
 icon = "mouse"
 run = "rundll32.exe"
 args = "shell32.dll,Control_RunDLL main.cpl,@0,1"

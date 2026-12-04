@@ -8,8 +8,6 @@ Afterglow for ReactOS is an unofficial remaster of ReactOS 0.4.16 by Liminal HQ 
 It is not made or endorsed by the ReactOS Project.
 
 This short tour shows what changed and where to find the settings. Use Next and Back, or Page Down and Page Up. Press Esc to close it.
-
-[windows-language] Windows &language... → control.exe intl.cpl
 ---
 Welcome to Afterglow — What changed
 Step 2 of 8
@@ -20,20 +18,28 @@ What changed
 - A new Start button, Start menu banner, card games and boot menu.
 - A logon screen saver.
 
-The full list is in a text file you can open from here.
+The full list is a text file; read it here, or open the Read Me.
 
-[changes] Read the full list → notepad.exe %SystemRoot%\AFTERGLOW-CHANGES.txt (when exists:%SystemRoot%\AFTERGLOW-CHANGES.txt)
+[changes] Read the full list → view %SystemRoot%\AFTERGLOW-CHANGES.txt (when exists:%SystemRoot%\AFTERGLOW-CHANGES.txt)
+[readme] Open Read Me → notepad.exe %SystemRoot%\README-AFTERGLOW.txt (when exists:%SystemRoot%\README-AFTERGLOW.txt)
 ---
 Welcome to Afterglow — Look and colours
 Step 3 of 8
 
 Look and colours
 
-Afterglow uses its own visual style in the Dusk colours, with the Dusk wallpaper. Appearance shows the style and the colour scheme in use. The wallpaper and the screen size are here too.
+Afterglow comes in five palettes, each dark or light. Pick one to use it now, or open Display Properties for the full dialog.
 
-[appearance] Appearance → control.exe desk.cpl,,2
+[appearance] Open Display Properties → control.exe desk.cpl,,2
 [wallpaper] Wallpaper → control.exe desk.cpl,,0
 [resolution] Screen resolution → control.exe desk.cpl,,3
+
+[chooser palette] Colour scheme (dark and light) → rundll32.exe shell32.dll,Control_RunDLL desk.cpl,,2 /Action:ActivateMSTheme "/file:%SystemRoot%\Resources\Themes\Afterglow\afterglow.msstyles" "/color:{value}" /size:Normal (current HKCU\Software\Microsoft\Windows\CurrentVersion\ThemeManager|ColorName)
+  [dusk] Dusk = Dusk / Dusk Light
+  [ember] Ember = Ember / Ember Light
+  [aurora] Aurora = Aurora / Aurora Light
+  [graphite] Graphite = Graphite / Graphite Light
+  [indigo] Indigo = Indigo / Indigo Light
 ---
 Welcome to Afterglow — Screen savers
 Step 4 of 8
@@ -49,11 +55,16 @@ Step 5 of 8
 
 Pointers, sounds and fonts
 
-Pointer schemes apply at once, with a soft shadow if you want it. Afterglow also has a set of sounds, and turns font smoothing on.
+Choose a pointer set; it applies at once. Afterglow also has a set of sounds, and turns font smoothing on.
 
-[pointers] Pointers → rundll32.exe shell32.dll,Control_RunDLL main.cpl,@0,1
+[pointers] Open Mouse Properties → rundll32.exe shell32.dll,Control_RunDLL main.cpl,@0,1
 [sounds] Sounds → control.exe mmsys.cpl,,1
 [fonts] Fonts folder → control.exe fonts
+
+[chooser pointer-set] Pointer set → pointer scheme (current HKCU\Control Panel\Cursors|)
+  [default] Default = Afterglow Default
+  [outline] Outline = Afterglow Outline
+  [large] Large = Afterglow Large
 ---
 Welcome to Afterglow — Region and Start menu
 Step 6 of 8
