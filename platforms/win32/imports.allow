@@ -1,0 +1,34 @@
+# The functions AGPORCH.EXE may import, as dll!Function, all exported by Windows NT 5.0 and later and by ReactOS 0.4.16.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# Unicode entry points (`…W`) are the rule (WLC-6); a function with no string argument has no suffix. The savers' list forbids `W` because
+# those programs also run on Windows 9x. `tools/check-imports.sh` fails on an import that is not here, an ANSI (`…A`) entry point, and a
+# line here that the executable no longer imports.
+kernel32.dll!ExitProcess
+kernel32.dll!GetCommandLineW
+kernel32.dll!GetModuleHandleW
+kernel32.dll!GetProcessHeap
+kernel32.dll!HeapAlloc
+kernel32.dll!HeapFree
+kernel32.dll!HeapReAlloc
+user32.dll!AdjustWindowRectEx
+user32.dll!BeginPaint
+user32.dll!CreateWindowExW
+user32.dll!DefWindowProcW
+user32.dll!DispatchMessageW
+user32.dll!DrawTextW
+user32.dll!EndPaint
+user32.dll!FillRect
+user32.dll!GetClientRect
+user32.dll!GetMessageW
+user32.dll!GetWindowLongW
+user32.dll!LoadCursorW
+user32.dll!PostQuitMessage
+user32.dll!RegisterClassExW
+user32.dll!SetTimer
+user32.dll!SetWindowLongW
+user32.dll!ShowWindow
+user32.dll!TranslateMessage
+user32.dll!UpdateWindow
