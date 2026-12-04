@@ -1,42 +1,30 @@
 #!/usr/bin/env python3
-# Draw the three Porchlight icon options as SVG masters (a 48 grid for 32 and 48 px, a pixel-by-pixel 16 px master) in the Afterglow icon language.
+# Draw the four Porchlight lantern icons as SVG masters (a 512 grid for 32 and 48 px, a pixel-placed 16 px master) in the Liminal HQ app-icon language.
 #
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# The language is the Afterglow desktop icon set's ("set E": see ~/Documents/Liminal HQ/Afterglow/Icon designs/liminal-icon-language.md):
-# the dusk plate RR(5, 5, 38, 38, 8) with a sky ramp from #1f2554 to #7a4562, a lit 1 px band on its top and left, a 1 px inner edge in a darker
-# tone of the same hue (no ink outline), a 30% contact shadow, gold #ffaa40 as the one accent with its stepped tones #ffd08e and #ffe7c4,
-# and the bottom-left 16 x 16 left plain because ReactOS draws the shortcut arrow there. At 16 px the ramp is stepped by row, the edge is a
-# solid tone and the picture is placed pixel by pixel.
+# The language is the family's current one (see ~/Documents/Liminal HQ/Afterglow/Icon designs/liminal-icon-language.md): a full-bleed rounded
+# near-black plate (radius 112 of 512, 21.9%; the diagonal #0E0D12, #0A0A0D at .55, #08080B), a faint white bloom at its top left, one glyph that
+# fills about 60% of the plate and is stroked or filled with the brand gradient (#5D3147 at the lower left, #CF5D22, #F19B18 at the upper
+# right), cream #F7E2BA as the only accent, a blurred glow behind the glyph, no outline and no drop shadow. The light is Afterglow's: gold
+# #ffaa40 with its stepped tones #ffd08e and #ffe7c4, as halo, rays and a cone, and never as a sun.
 #
-#   1  Doorway:   the stepped sun window of the maze saver, as an open door with the light left on
-#   2  Porch lamp: a wall lantern glowing in the stepped gold, with the sun low behind it
-#   3  Lit window: a house on the horizon at dusk, one window and the door lit, the sun going down behind the hills
+#   1  Hanging lantern:  a lantern on its hook, glass and flame, a halo and short rays
+#   2  Wall light:       a porch light on a bracket, with a cone of light falling from it
+#   3  Lamp post:        a lantern on a post, a halo above it
+#   4  Globe lamp:       a round lamp with a collar, a bright core and a ring of rays
 #
-# Usage: gen_icons.py OUT_DIR   (writes porchlight-N.svg and porchlight-N-16.svg for N in 1..3)
+# Usage: gen_icons.py OUT_DIR   (writes porchlight-N.svg and porchlight-N-16.svg for N in 1..4)
 import os
 import sys
 
 sys.dont_write_bytecode = True
 
-# Afterglow tokens (themes repo desktop/icons/gen_e.py), as hex.
-SKY_TOP, SKY_BOTTOM = "#1f2554", "#7a4562"
-HORIZON = "#4a4580"  # the plate's rim
-LIT = "#6e68b8"  # the rim where the light lands: the top and left
-EDGE = "#14183a"  # the plate's inner edge: a darker tone of the sky
-SHADOW = "#0a1230"
-VOID = "#0a1230"
-GROUND = "#1a1828"
+PLATE = ("#0E0D12", "#0A0A0D", "#08080B")
+BRAND = ("#5D3147", "#CF5D22", "#F19B18")
+CREAM = "#F7E2BA"
 GOLD, GOLD_LIGHT, PALE = "#ffaa40", "#ffd08e", "#ffe7c4"
-GOLD_EDGE = "#7d5422"
-
-
-def mix(a, b, t):
-	pa = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
-	pb = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
-	return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(pa, pb))
-
 
 HEADER = """<?xml version="1.0" encoding="UTF-8"?>
 <!--
@@ -50,177 +38,242 @@ HEADER = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def plate_defs():
+def defs(extra=""):
 	return f"""	<defs>
-		<linearGradient id="sky" x1="0" y1="5" x2="0" y2="43" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{SKY_TOP}"/><stop offset="1" stop-color="{SKY_BOTTOM}"/></linearGradient>
-		<clipPath id="plate"><rect x="5" y="5" width="38" height="38" rx="8"/></clipPath>
-		<filter id="soft" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="1"/></filter>
-	</defs>
+		<linearGradient id="bg" x1="80" y1="64" x2="432" y2="448" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{PLATE[0]}"/><stop offset=".55" stop-color="{PLATE[1]}"/><stop offset="1" stop-color="{PLATE[2]}"/></linearGradient>
+		<radialGradient id="bloom" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(192 160) rotate(90) scale(420)"><stop offset="0" stop-color="#fff" stop-opacity=".03"/><stop offset=".55" stop-color="#fff" stop-opacity=".01"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+		<linearGradient id="brand" x1="112" y1="440" x2="420" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{BRAND[0]}"/><stop offset=".55" stop-color="{BRAND[1]}"/><stop offset="1" stop-color="{BRAND[2]}"/></linearGradient>
+		<linearGradient id="glass" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="{GOLD}"/><stop offset=".55" stop-color="{GOLD_LIGHT}"/><stop offset="1" stop-color="{PALE}"/></linearGradient>
+		<radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="{PALE}" stop-opacity=".42"/><stop offset=".45" stop-color="{GOLD}" stop-opacity=".2"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>
+		<linearGradient id="ray" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{GOLD_LIGHT}" stop-opacity=".9"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></linearGradient>
+		<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{PALE}" stop-opacity=".62"/><stop offset=".5" stop-color="{GOLD}" stop-opacity=".24"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></linearGradient>
+		<filter id="soft" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="16"/></filter>
+{extra}	</defs>
 """
 
 
-def plate_open():
-	"""The shadow, the sky and the lit band: what every option draws first, clipped to the plate afterwards."""
-	return f"""	<ellipse cx="25" cy="43.5" rx="17" ry="1.6" fill="{SHADOW}" opacity="0.3" filter="url(#soft)"/>
-	<rect x="5" y="5" width="38" height="38" rx="8" fill="url(#sky)"/>
-	<g clip-path="url(#plate)">
-"""
+def plate():
+	return '	<rect width="512" height="512" rx="112" fill="url(#bg)"/>\n	<rect width="512" height="512" rx="112" fill="url(#bloom)"/>\n'
 
 
-def plate_close():
-	"""The plate's rim over everything inside it: a horizon-violet ring, brighter on the top and left where the light lands, and the inner edge."""
-	return f"""		<rect x="5.9" y="5.9" width="36.2" height="36.2" rx="7.2" fill="none" stroke="{HORIZON}" stroke-width="1.8" opacity="0.95"/>
-		<path d="M5.6 13.2a7.4 7.4 0 0 1 7.4-7.4h22" fill="none" stroke="{LIT}" stroke-width="1" opacity="0.9"/>
-		<path d="M5.6 13.2v21" fill="none" stroke="{LIT}" stroke-width="1" opacity="0.9"/>
-	</g>
-	<rect x="5.5" y="5.5" width="37" height="37" rx="7.5" fill="none" stroke="{EDGE}" stroke-width="1" opacity="0.4"/>
-"""
+def rim():
+	return '	<rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="4"/>\n'
 
 
-def half_sun(cx, cy, r, steps=(1.0, 0.66, 0.33)):
-	"""The Afterglow sun: a flat half disc standing on a horizon at y = cy, in three stepped tones."""
-	out = ""
-	for scale, colour in zip(steps, (GOLD, GOLD_LIGHT, PALE)):
-		rr = r * scale
-		out += f'		<path d="M{cx - rr:g} {cy:g}a{rr:g} {rr:g} 0 0 1 {2 * rr:g} 0z" fill="{colour}"/>\n'
+def ray(x, y, length, angle, width=14):
+	"""A ray that leaves (x, y) at an angle in degrees (0 to the right, 90 down), tapering to nothing."""
+	return (
+		f'		<path d="M0 {-width / 2:g}L{length:g} 0L0 {width / 2:g}Z" fill="url(#ray)" transform="translate({x:g} {y:g}) rotate({angle:g})"/>\n'
+	)
+
+
+def lantern_glass(x, y, w, h, flame=True):
+	"""A glass box: the brand-gradient frame, gold glass and, optionally, a cream flame, with a mullion."""
+	out = f'		<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{w * 0.16:g}" fill="url(#glass)"/>\n'
+	if flame:
+		cx, cy = x + w / 2, y + h * 0.58
+		out += (
+			f'		<path d="M{cx:g} {cy - h * 0.3:g}C{cx + w * 0.2:g} {cy - h * 0.1:g} {cx + w * 0.17:g} {cy + h * 0.12:g} {cx:g} {cy + h * 0.2:g}'
+			f'C{cx - w * 0.17:g} {cy + h * 0.12:g} {cx - w * 0.2:g} {cy - h * 0.1:g} {cx:g} {cy - h * 0.3:g}Z" fill="{CREAM}"/>\n'
+		)
+	out += f'		<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{w * 0.16:g}" fill="none" stroke="url(#brand)" stroke-width="22"/>\n'
+	out += f'		<path d="M{x + w / 2:g} {y}V{y + h}" stroke="url(#brand)" stroke-width="9" opacity=".7"/>\n'
 	return out
 
 
 def option_1():
-	"""Doorway: a dark doorway with the stepped sun window of the maze saver lit inside it, and the door standing open."""
-	body = f"""		<rect x="5" y="34" width="38" height="9" fill="{GROUND}"/>
-		<rect x="5" y="34" width="38" height="1" fill="{mix(SKY_BOTTOM, GOLD, 0.35)}" opacity="0.8"/>
-		<rect x="14" y="11" width="20" height="30" rx="2.5" fill="{VOID}"/>
-		<rect x="14" y="11" width="20" height="1" fill="{HORIZON}" opacity="0.8"/>
-		<rect x="17" y="14" width="14" height="24" rx="1" fill="{GOLD}"/>
-		<rect x="19" y="16" width="10" height="22" fill="{GOLD_LIGHT}"/>
-		<rect x="21" y="18" width="6" height="20" fill="{PALE}"/>
-		<path d="M17 14l5 2.2v21.8l-5 .0z" fill="{VOID}" opacity="0.92"/>
-		<path d="M17 14l5 2.2" stroke="{HORIZON}" stroke-width="0.8" fill="none" opacity="0.9"/>
-		<rect x="12" y="38" width="24" height="2.6" rx="0.8" fill="{HORIZON}"/>
-"""
-	return body
+	"""Hanging lantern: a hook, a cap, a glass box with a flame and a base, over a halo with a few rays."""
+	rays = "".join(
+		ray(256 + dx * 118, 296 + dy * 108, 62, a)
+		for dx, dy, a in ((1, 0, 0), (-1, 0, 180), (0.82, -0.78, -40), (-0.82, -0.78, -140), (0.82, 0.78, 40), (-0.82, 0.78, 140))
+	)
+	return (
+		'	<ellipse cx="256" cy="292" rx="196" ry="206" fill="url(#halo)"/>\n'
+		f"{rays}"
+		'	<circle cx="256" cy="96" r="22" fill="none" stroke="url(#brand)" stroke-width="14"/>\n'
+		'	<path d="M256 118V142" stroke="url(#brand)" stroke-width="14" stroke-linecap="round"/>\n'
+		'	<path d="M180 196L222 142H290L332 196Z" fill="url(#brand)"/>\n'
+		+ lantern_glass(192, 200, 128, 176)
+		+ '	<rect x="172" y="376" width="168" height="34" rx="14" fill="url(#brand)"/>\n'
+		'	<rect x="214" y="408" width="84" height="14" rx="6" fill="url(#brand)"/>\n'
+	)
 
 
 def option_2():
-	"""Porch lamp: a lantern on its bracket, glowing in stepped gold, over a low horizon with the sun behind it."""
-	glow = "".join(f'		<circle cx="24" cy="23" r="{r}" fill="{GOLD}" opacity="{o}"/>\n' for r, o in ((17, 0.12), (13.5, 0.2), (10.5, 0.3)))
-	body = f"""		<path d="M5 36c8-3 14-3 19-1.5s11 2 19-.5V43H5z" fill="#3a2f5a" opacity="0.9"/>
-		<path d="M5 39c9-2.5 15-1.5 21 0s10 1 17-.5V43H5z" fill="{GROUND}"/>
-{half_sun(36.5, 37.4, 5)}{glow}		<rect x="23" y="7" width="2" height="4" fill="{VOID}"/>
-		<path d="M17.5 15h13L28 11.2h-8z" fill="{VOID}"/>
-		<rect x="18" y="15" width="12" height="17" rx="1.5" fill="{VOID}"/>
-		<rect x="19.6" y="16.6" width="8.8" height="13.8" rx="0.8" fill="{GOLD}"/>
-		<rect x="21.2" y="18.2" width="5.6" height="10.6" rx="0.6" fill="{GOLD_LIGHT}"/>
-		<rect x="22.6" y="20" width="2.8" height="7" rx="0.6" fill="{PALE}"/>
-		<rect x="16.5" y="32" width="15" height="3" rx="1" fill="{VOID}"/>
-		<rect x="23.2" y="15" width="1.6" height="17" fill="{VOID}" opacity="0.5"/>
-"""
-	return body
+	"""Wall light: a plate on the wall and an arm holding a small lantern, with a cone of light falling from it."""
+	return (
+		'	<path d="M236 330L96 462H416Z" fill="url(#cone)"/>\n'
+		'	<ellipse cx="256" cy="244" rx="150" ry="140" fill="url(#halo)"/>\n'
+		'	<rect x="78" y="92" width="30" height="206" rx="12" fill="url(#brand)"/>\n'
+		'	<path d="M108 150H238" stroke="url(#brand)" stroke-width="22" stroke-linecap="round"/>\n'
+		'	<path d="M108 150Q150 150 150 196" fill="none" stroke="url(#brand)" stroke-width="12" opacity=".0"/>\n'
+		'	<path d="M200 168L224 142H284L308 168Z" fill="url(#brand)"/>\n'
+		+ lantern_glass(204, 172, 100, 138)
+		+ '	<rect x="192" y="310" width="124" height="26" rx="11" fill="url(#brand)"/>\n'
+	)
 
 
 def option_3():
-	"""Lit window: a small house on the horizon at dusk with its window and door lit, the sun going down behind the hills."""
-	body = f"""{half_sun(13, 33.5, 6.5)}		<path d="M5 33c7-3 12-2.2 18 0s12 2.5 20-.5V43H5z" fill="#5a3a60"/>
-		<path d="M5 37c8-2 14-.8 19 .2s12 1 19-1.2V43H5z" fill="{GROUND}"/>
-		<rect x="29" y="23" width="2.6" height="5" fill="{VOID}"/>
-		<path d="M23 25.5L30 20l7 5.5z" fill="{VOID}"/>
-		<rect x="24.5" y="25" width="11" height="10.5" fill="{VOID}"/>
-		<rect x="26.2" y="27" width="3.2" height="3.2" fill="{GOLD}"/>
-		<rect x="26.9" y="27.7" width="1.8" height="1.8" fill="{PALE}"/>
-		<rect x="31.4" y="29" width="2.6" height="6.5" fill="{GOLD_LIGHT}"/>
-		<path d="M23 25.5L30 20l7 5.5" fill="none" stroke="{HORIZON}" stroke-width="0.8" opacity="0.9"/>
-		<circle cx="28" cy="29" r="6.5" fill="{GOLD}" opacity="0.16"/>
-"""
-	return body
+	"""Lamp post: a lantern on a post with a flared foot, and a halo and rays above."""
+	rays = "".join(ray(256 + math_cos(a) * 112, 180 + math_sin(a) * 112, 54, a) for a in (-90, -50, -130, -10, -170))
+	return (
+		'	<ellipse cx="256" cy="190" rx="176" ry="170" fill="url(#halo)"/>\n'
+		f"{rays}"
+		'	<path d="M196 170L230 128H282L316 170Z" fill="url(#brand)"/>\n'
+		'	<circle cx="256" cy="116" r="12" fill="url(#brand)"/>\n'
+		+ lantern_glass(204, 174, 104, 118)
+		+ '	<rect x="190" y="290" width="132" height="24" rx="10" fill="url(#brand)"/>\n'
+		'	<rect x="240" y="312" width="32" height="104" rx="8" fill="url(#brand)"/>\n'
+		'	<path d="M236 372Q256 364 276 372" fill="none" stroke="url(#brand)" stroke-width="10" opacity=".6"/>\n'
+		'	<path d="M186 440Q196 410 240 404H272Q316 410 326 440Z" fill="url(#brand)"/>\n'
+	)
+
+
+def math_cos(degrees):
+	import math
+
+	return math.cos(math.radians(degrees))
+
+
+def math_sin(degrees):
+	import math
+
+	return math.sin(math.radians(degrees))
+
+
+def option_4():
+	"""Globe lamp: a round lamp under a cap on a stem, a bright core, and a ring of rays round it."""
+	rays = "".join(
+		f'		<path d="M{math_cos(a) * 128:.1f} {math_sin(a) * 128:.1f}L{math_cos(a) * 176:.1f} {math_sin(a) * 176:.1f}" stroke="{GOLD_LIGHT}" stroke-width="14" stroke-linecap="round" opacity=".85" transform="translate(256 262)"/>\n'
+		for a in range(-70, 270, 40)
+		if not -110 < a - 0 < -70 or True
+	)
+	return (
+		'	<circle cx="256" cy="262" r="186" fill="url(#halo)"/>\n'
+		+ rays
+		+ '	<rect x="244" y="62" width="24" height="46" rx="8" fill="url(#brand)"/>\n'
+		'	<path d="M200 138Q206 108 256 108T312 138Z" fill="url(#brand)"/>\n'
+		'	<circle cx="256" cy="262" r="104" fill="url(#glass)"/>\n'
+		f'	<circle cx="256" cy="262" r="42" fill="{CREAM}"/>\n'
+		f'	<circle cx="256" cy="262" r="24" fill="#fff" opacity=".85"/>\n'
+		'	<circle cx="256" cy="262" r="104" fill="none" stroke="url(#brand)" stroke-width="22"/>\n'
+		'	<path d="M178 202Q256 170 334 202M162 262H350M178 322Q256 354 334 322" fill="none" stroke="url(#brand)" stroke-width="9" opacity=".55"/>\n'
+		'	<rect x="204" y="360" width="104" height="34" rx="12" fill="url(#brand)"/>\n'
+	)
 
 
 OPTIONS = {
-	1: ("Porchlight option 1, Doorway", option_1),
-	2: ("Porchlight option 2, Porch lamp", option_2),
-	3: ("Porchlight option 3, Lit window", option_3),
+	1: ("Porchlight option 1, Hanging lantern", option_1),
+	2: ("Porchlight option 2, Wall light", option_2),
+	3: ("Porchlight option 3, Lamp post", option_3),
+	4: ("Porchlight option 4, Globe lamp", option_4),
 }
 
 
 def master(number):
 	title, draw = OPTIONS[number]
 	return (
-		HEADER.format(title=title + " (48 grid; rendered at 48 and 32 px)", note="The bottom-left 16 x 16 is kept plain for ReactOS's shortcut arrow.")
-		+ '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">\n'
+		HEADER.format(title=title + " (512 grid; rendered at 48 and 32 px)", note="No sun and no horizon: the lamp's glow is the only light.")
+		+ '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">\n'
 		+ f"	<title>{title}</title>\n"
-		+ plate_defs()
-		+ plate_open()
+		+ defs()
+		+ plate()
+		+ "	<g>\n"
 		+ draw()
-		+ plate_close()
+		+ "	</g>\n"
+		+ rim()
 		+ "</svg>\n"
 	)
 
 
 # ---- 16 px: placed pixel by pixel -------------------------------------------------------------------------------------------------------
-# A 16 x 16 frame: the plate's 14 x 14 interior with a rim (lit on the top and left, an edge tone on the bottom and right), the corner
-# pixels removed. `k` is the sky ramp for the row; the other letters are fixed colours.
 PIXELS = {
-	"k": None,
-	"D": VOID,
-	"G": GOLD,
-	"g": GOLD_LIGHT,
-	"P": PALE,
-	"H": GROUND,
-	"F": "#5a3a60",
-	"a": "#8f5560",
-	"b": "#b0665a",
-	"h": HORIZON,
-	"o": "#2b2656",
+	".": None,
+	"P": "#0c0b10",  # the plate
+	"p": "#19171f",  # the plate's lit rim
+	"B": "#CF5D22",  # the brand gradient's middle, for frames
+	"b": "#8a4530",  # the brand gradient's low end
+	"G": "#ffaa40",
+	"g": "#ffd08e",
+	"W": "#ffe7c4",
+	"c": "#F7E2BA",
+	"a": "#2a1d1c",  # the faintest halo on the plate
+	"h": "#4a2c20",  # a brighter halo
+	"r": "#7a4a28",  # a ray
 }
 
 ART16 = {
 	1: [
-		"kkkkkkkkkkkkkk",
-		"kkkDDDDDDDDkkk",
-		"kkkDGGGGGGDkkk",
-		"kkkDGgggggDkkk",
-		"kkkDDgPPggDkkk",
-		"kkkDDgPPggDkkk",
-		"kkkDDgPPggDkkk",
-		"kkkDDgPPggDkkk",
-		"kkkDDgPPggDkkk",
-		"kkkDDgPPggDkkk",
-		"kkkDDgPPggDkkk",
-		"hhhDDgPPggDhhh",
-		"HHHDDgPPggDHHH",
-		"HHHDDDDDDDDHHH",
+		"..pppppppppppp..",
+		".pPPPPPPPPPPPPP.",
+		"pPPPPPPBBPPPPPPP",
+		"pPPPPPPBBPPPPPPP",
+		"pPPPPPBBBBPPPPPP",
+		"pPPPPBBBBBBPPPPP",
+		"pPPPhBGGGGBhPPPP",
+		"pPPrhBGgWgGBhrPP",
+		"pPPrhBGWcWGBhrPP",
+		"pPPrhBGWcWGBhrPP",
+		"pPPPhBGgWgGBhPPP",
+		"pPPPPBBBBBBPPPPP",
+		"pPPPPPBBBBPPPPPP",
+		"pPPPPPPPPPPPPPPP",
+		".pPPPPPPPPPPPPP.",
+		"..pppppppppppp..",
 	],
 	2: [
-		"kkkkkkkkkkkkkk",
-		"kkkkkkkDkkkkkk",
-		"kkkkkkDDDkkkkk",
-		"kkkkkDDDDDkkkk",
-		"kkkkaDGGGDakkk",
-		"kkkkaDGgGDakkk",
-		"kkkkbDGPGDbkkk",
-		"kkkkbDGPGDbkkk",
-		"kkkkbDGPGDbkkk",
-		"kkkkaDGgGDakkk",
-		"kkkkkDDDDDkkkk",
-		"FFFFFFFDGGFFFF",
-		"HHHHHHHHHGGHHH",
-		"HHHHHHHHHHHHHH",
+		"..pppppppppppp..",
+		".pPPPPPPPPPPPPP.",
+		"pPPBPPPPPPPPPPPP",
+		"pPPBBBBBBPPPPPPP",
+		"pPPBPPPPBBBBPPPP",
+		"pPPBPPPhBGGBhPPP",
+		"pPPBPPPhBGWBhPPP",
+		"pPPBPPPhBGWBhPPP",
+		"pPPbPPPPBBBBPPPP",
+		"pPPPPPPhhhhhhPPP",
+		"pPPPPPhhhaaaahPP",
+		"pPPPPhhaaaaaaahP",
+		"pPPPhaaaaaaaaaaP",
+		"pPPhaaaaaaaaaaaP",
+		".pPPPPPPPPPPPPP.",
+		"..pppppppppppp..",
 	],
 	3: [
-		"kkkkkkkkkkkkkk",
-		"kkkkkkkkkkkkkk",
-		"kkkkkkkkkkDkkk",
-		"kkkkkkkkkDDDkk",
-		"kkkkkkkkDDDDDk",
-		"kkkkkkkDDGDDDk",
-		"kkkkGGkkDDDDgk",
-		"kkkGggGkDDDDgk",
-		"kFGgPPgGFFFFFF",
-		"FFFFFFFFFFFFFF",
-		"FFFFFFFFFFFFFF",
-		"HHHHHHHHHHHHHH",
-		"HHHHHHHHHHHHHH",
-		"HHHHHHHHHHHHHH",
+		"..pppppppppppp..",
+		".pPPPPPPPPPPPPP.",
+		"pPPPPPPBBPPPPPPP",
+		"pPPPPPBBBBPPPPPP",
+		"pPPPPhBBBBhPPPPP",
+		"pPPPrhBGGBhrPPPP",
+		"pPPPrhBGWBhrPPPP",
+		"pPPPPhBGGBhPPPPP",
+		"pPPPPPBBBBPPPPPP",
+		"pPPPPPPBBPPPPPPP",
+		"pPPPPPPBBPPPPPPP",
+		"pPPPPPPBBPPPPPPP",
+		"pPPPPPBBBBPPPPPP",
+		"pPPPPBBBBBBPPPPP",
+		".pPPPPPPPPPPPPP.",
+		"..pppppppppppp..",
+	],
+	4: [
+		"..pppppppppppp..",
+		".pPPPPPPPPPPPPP.",
+		"pPPPPPPBBPPPPPPP",
+		"pPPPPPBBBBPPPPPP",
+		"pPPrPhBGGBhPrPPP",
+		"pPPPPBGgWgGBPPPP",
+		"pPrhBGWWcWWGBhrP",
+		"pPrhBGWcccWGBhrP",
+		"pPrhBGWcccWGBhrP",
+		"pPPPBGGWWWGGBPPP",
+		"pPPrPBGGGGGBPrPP",
+		"pPPPPPBBBBBPPPPP",
+		"pPPPPPPBBBPPPPPP",
+		"pPPPPPPPPPPPPPPP",
+		".pPPPPPPPPPPPPP.",
+		"..pppppppppppp..",
 	],
 }
 
@@ -228,26 +281,15 @@ ART16 = {
 def master16(number):
 	title, _ = OPTIONS[number]
 	rows = ART16[number]
-	assert len(rows) == 14 and all(len(row) == 14 for row in rows), f"option {number}: the 16 px art is not 14 x 14"
-	grid = [[None] * 16 for _ in range(16)]
-	edge = "#3a3670"
-	for y in range(14):
-		ramp = mix(SKY_TOP, SKY_BOTTOM, y / 13)
-		for x in range(14):
-			char = rows[y][x]
-			grid[y + 1][x + 1] = ramp if char == "k" else PIXELS[char]
-	for i in range(2, 14):
-		grid[0][i] = HORIZON
-		grid[i][0] = HORIZON
-		grid[15][i] = edge
-		grid[i][15] = edge
-	for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
-		grid[y][x] = HORIZON if (x, y) == (1, 1) else grid[y][x]
+	assert len(rows) == 16 and all(len(row) == 16 for row in rows), f"option {number}: the 16 px art is not 16 x 16"
 	cells = "".join(
-		f'	<rect x="{x}" y="{y}" width="1" height="1" fill="{colour}"/>\n' for y in range(16) for x in range(16) if (colour := grid[y][x])
+		f'	<rect x="{x}" y="{y}" width="1" height="1" fill="{PIXELS[char]}"/>\n'
+		for y, row in enumerate(rows)
+		for x, char in enumerate(row)
+		if PIXELS[char]
 	)
 	return (
-		HEADER.format(title=title + " (16 px, placed pixel by pixel)", note="Row k of the sky is the ramp for that row; the plate's four corner pixels are left empty.")
+		HEADER.format(title=title + " (16 px, placed pixel by pixel)", note="The plate's four corner pixels are left empty; the lantern is a silhouette in the brand tones with a gold glass.")
 		+ '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges">\n'
 		+ f"	<title>{title}, 16 px</title>\n"
 		+ cells
@@ -256,7 +298,7 @@ def master16(number):
 
 
 def main_to(folder):
-	"""Writes the six masters (a 48 grid and a 16 px master for each option) to a folder."""
+	"""Writes the masters (a 512 grid and a 16 px master for each option) to a folder."""
 	os.makedirs(folder, exist_ok=True)
 	for number in OPTIONS:
 		with open(os.path.join(folder, f"porchlight-{number}.svg"), "w", encoding="utf-8", newline="\n") as f:
