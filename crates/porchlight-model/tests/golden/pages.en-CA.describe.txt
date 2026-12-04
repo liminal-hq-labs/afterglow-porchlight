@@ -1,0 +1,86 @@
+Welcome to Afterglow — Welcome to Afterglow
+Step 1 of 8
+
+Welcome to Afterglow
+
+Afterglow for ReactOS is an unofficial remaster of ReactOS 0.4.16 by Liminal HQ Labs: the same system with a new look, new sounds and a few quiet fixes.
+
+It is not made or endorsed by the ReactOS Project.
+
+This short tour shows what changed and where to find the settings. Use Next and Back, or Page Down and Page Up. Press Esc to close it.
+---
+Welcome to Afterglow — What changed
+Step 2 of 8
+
+What changed
+
+- The Dusk look: a new visual style, wallpaper, sounds and mouse pointers, with a soft shadow under the pointer.
+- A new Start button, Start menu banner, card games and boot menu.
+- A logon screen saver.
+
+The full list is in a text file you can open from here.
+
+[changes] Read the full list → notepad.exe %SystemRoot%\AFTERGLOW-CHANGES.txt (when exists:%SystemRoot%\AFTERGLOW-CHANGES.txt)
+---
+Welcome to Afterglow — Look and colours
+Step 3 of 8
+
+Look and colours
+
+Afterglow comes in five palettes, each dark or light: Dusk, Ember, Aurora, Graphite and Indigo. Pick one under Appearance. The wallpaper and the screen size are here too.
+
+[appearance] Appearance → control.exe desk.cpl,,2
+[wallpaper] Wallpaper → control.exe desk.cpl,,0
+[resolution] Screen resolution → control.exe desk.cpl,,3
+---
+Welcome to Afterglow — Screen savers
+Step 4 of 8
+
+Screen savers
+
+Afterglow adds its own screen savers, and a quiet one for the logon screen. Choose one, and how long to wait, in Display Properties.
+
+[screensaver] Screen saver → control.exe desk.cpl,,1
+---
+Welcome to Afterglow — Pointers, sounds and fonts
+Step 5 of 8
+
+Pointers, sounds and fonts
+
+Pointer schemes apply at once, with a soft shadow if you want it. Afterglow also has a set of sounds, and turns font smoothing on.
+
+[pointers] Pointers → rundll32.exe shell32.dll,Control_RunDLL main.cpl,@0,1
+[sounds] Sounds → control.exe mmsys.cpl,,1
+[fonts] Fonts folder → control.exe fonts
+---
+Welcome to Afterglow — Region and Start menu
+Step 6 of 8
+
+Region and Start menu
+
+Afterglow starts in English (Canada) with a 24-hour clock and ISO dates. Change the region, or the taskbar and Start menu, here.
+
+[regional] Regional settings → control.exe intl.cpl
+[startmenu] Taskbar and Start menu → rundll32.exe shell32.dll,Options_RunDLL 1
+---
+Welcome to Afterglow — More
+Step 7 of 8
+
+More
+
+System Properties shows your computer's name and memory. The Read Me has the details of this release and where to report a problem.
+
+[system] System Properties → control.exe sysdm.cpl
+[readme] Read Me → notepad.exe %SystemRoot%\README-AFTERGLOW.txt (when exists:%SystemRoot%\README-AFTERGLOW.txt)
+---
+Welcome to Afterglow — Credits and licences
+Step 8 of 8
+
+Credits and licences
+
+ReactOS is the work of the ReactOS Team. Afterglow additions are © 2026 Liminal HQ.
+
+The licences, and the written offer of source, are in the Read Me.
+
+[licences] Licences → notepad.exe %SystemRoot%\README-AFTERGLOW.txt (when exists:%SystemRoot%\README-AFTERGLOW.txt)
+---

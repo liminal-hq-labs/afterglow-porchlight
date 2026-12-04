@@ -1,0 +1,173 @@
+# The Afterglow for ReactOS tour: the eight pages the program shows when no remix puts its own file in `%SystemRoot%\Afterglow\Porchlight\`.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
+# A first draft of the words. Each button's command is from the ReactOS 0.4.16 sources and is to be confirmed on screen; the Control Panel
+# applets take a page number (`desk.cpl,,2` is Appearance), not a page name, because `@Screen Saver` would be split at its space.
+
+schema = 1
+
+[welcome]
+title = "Welcome to Afterglow"
+product = "Afterglow for ReactOS"
+
+[[page]]
+id = "welcome"
+title = "Welcome to Afterglow"
+body = """
+Afterglow for ReactOS is an unofficial remaster of ReactOS 0.4.16 by Liminal HQ Labs: the same system with a new look, new sounds and a few quiet fixes.
+
+It is not made or endorsed by the ReactOS Project.
+
+This short tour shows what changed and where to find the settings. Use Next and Back, or Page Down and Page Up. Press Esc to close it.
+"""
+
+[[page]]
+id = "changes"
+title = "What changed"
+body = """
+- The Dusk look: a new visual style, wallpaper, sounds and mouse pointers, with a soft shadow under the pointer.
+- A new Start button, Start menu banner, card games and boot menu.
+- A logon screen saver.
+
+The full list is in a text file you can open from here.
+"""
+
+[[page.action]]
+id = "changes"
+label = "Read the full list"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+when = "exists:%SystemRoot%\\AFTERGLOW-CHANGES.txt"
+
+[[page]]
+id = "look"
+title = "Look and colours"
+body = """
+Afterglow comes in five palettes, each dark or light: Dusk, Ember, Aurora, Graphite and Indigo. Pick one under Appearance. The wallpaper and the screen size are here too.
+"""
+
+[[page.action]]
+id = "appearance"
+label = "Appearance"
+icon = "display"
+run = "control.exe"
+args = "desk.cpl,,2"
+
+[[page.action]]
+id = "wallpaper"
+label = "Wallpaper"
+icon = "desktop"
+run = "control.exe"
+args = "desk.cpl,,0"
+
+[[page.action]]
+id = "resolution"
+label = "Screen resolution"
+icon = "display"
+run = "control.exe"
+args = "desk.cpl,,3"
+
+[[page]]
+id = "savers"
+title = "Screen savers"
+body = """
+Afterglow adds its own screen savers, and a quiet one for the logon screen. Choose one, and how long to wait, in Display Properties.
+"""
+
+[[page.action]]
+id = "screensaver"
+label = "Screen saver"
+icon = "display"
+run = "control.exe"
+args = "desk.cpl,,1"
+
+[[page]]
+id = "pointers"
+title = "Pointers, sounds and fonts"
+body = """
+Pointer schemes apply at once, with a soft shadow if you want it. Afterglow also has a set of sounds, and turns font smoothing on.
+"""
+
+[[page.action]]
+id = "pointers"
+label = "Pointers"
+icon = "mouse"
+run = "rundll32.exe"
+args = "shell32.dll,Control_RunDLL main.cpl,@0,1"
+
+[[page.action]]
+id = "sounds"
+label = "Sounds"
+icon = "sound"
+run = "control.exe"
+args = "mmsys.cpl,,1"
+
+[[page.action]]
+id = "fonts"
+label = "Fonts folder"
+icon = "fonts"
+run = "control.exe"
+args = "fonts"
+
+[[page]]
+id = "region"
+title = "Region and Start menu"
+body = """
+Afterglow starts in English (Canada) with a 24-hour clock and ISO dates. Change the region, or the taskbar and Start menu, here.
+"""
+
+[[page.action]]
+id = "regional"
+label = "Regional settings"
+icon = "regional"
+run = "control.exe"
+args = "intl.cpl"
+
+[[page.action]]
+id = "startmenu"
+label = "Taskbar and Start menu"
+icon = "startmenu"
+run = "rundll32.exe"
+args = "shell32.dll,Options_RunDLL 1"
+
+[[page]]
+id = "more"
+title = "More"
+body = """
+System Properties shows your computer's name and memory. The Read Me has the details of this release and where to report a problem.
+"""
+
+[[page.action]]
+id = "system"
+label = "System Properties"
+icon = "system"
+run = "control.exe"
+args = "sysdm.cpl"
+
+[[page.action]]
+id = "readme"
+label = "Read Me"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\README-AFTERGLOW.txt"
+when = "exists:%SystemRoot%\\README-AFTERGLOW.txt"
+
+[[page]]
+id = "credits"
+title = "Credits and licences"
+body = """
+ReactOS is the work of the ReactOS Team. Afterglow additions are © 2026 Liminal HQ.
+
+The licences, and the written offer of source, are in the Read Me.
+"""
+
+[[page.action]]
+id = "licences"
+label = "Licences"
+icon = "notepad"
+run = "notepad.exe"
+args = "%SystemRoot%\\README-AFTERGLOW.txt"
+when = "exists:%SystemRoot%\\README-AFTERGLOW.txt"
