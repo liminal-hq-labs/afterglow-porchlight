@@ -7,5 +7,5 @@ prefix = "WLC"
 first = 13
 last = 18
 owner = "model"
-status = "reserved"
+status = "in use"
 source = "docs/decisions.md"

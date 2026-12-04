@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-	Afterglow Porchlight hero banner: the Liminal HQ Labs placeholder, a small flask bubbling on a bench.
+	Afterglow Porchlight hero banner: a placeholder. The template's flask is recoloured in the "lamplight" palette (ink #0b1a26, teal #12333f, lamp amber #ffc46b, ember #e8743b, cream #fff3de) and the final animated scene, a lamp-lit window opening onto the Dusk horizon with a small window frame unfolding page by page, replaces it later.
 
 	(c) Copyright 2026 Liminal HQ, Scott Morris
 	SPDX-License-Identifier: Apache-2.0 OR MIT
@@ -14,14 +14,14 @@
 	at the frames (docs/new-project.md has the commands).
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="hero-title hero-desc" data-loop="9">
-	<title id="hero-title">Afterglow Porchlight</title>
-	<desc id="hero-desc">Afterglow Porchlight: A small welcome program for Afterglow for ReactOS: what changed and where the settings are. A Liminal HQ Labs experiment. An animated banner shows a flask of glowing lime liquid bubbling on a lab bench.</desc>
+	<title id="hero-title">Porchlight</title>
+	<desc id="hero-desc">Porchlight: a welcome tour for Afterglow for ReactOS. A Liminal HQ Labs experiment. An animated banner shows a flask of glowing amber liquid bubbling on a bench, a placeholder for a lamp-lit window.</desc>
 
 	<style>
 		.ui { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Adwaita Sans', Inter, sans-serif; }
 		.mono { font-family: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; }
-		.bg-a { stop-color: #0c0e16; }
-		.bg-b { stop-color: #161a28; }
+		.bg-a { stop-color: #0b1a26; }
+		.bg-b { stop-color: #12333f; }
 		.edge { fill: none; stroke: #2a3040; }
 		.static { display: none; }
 		@media (prefers-color-scheme: dark) {
@@ -46,13 +46,13 @@
 			<stop offset="1" stop-color="#f43f5e"/>
 		</linearGradient>
 		<linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
-			<stop offset="0" stop-color="#bef264"/>
-			<stop offset="0.25" stop-color="#a3e635"/>
-			<stop offset="1" stop-color="#4ade80"/>
+			<stop offset="0" stop-color="#ffe2a8"/>
+			<stop offset="0.25" stop-color="#ffc46b"/>
+			<stop offset="1" stop-color="#e8743b"/>
 		</linearGradient>
 		<radialGradient id="wash">
-			<stop offset="0" stop-color="#a78bfa" stop-opacity="0.16"/>
-			<stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+			<stop offset="0" stop-color="#12333f" stop-opacity="0.16"/>
+			<stop offset="1" stop-color="#12333f" stop-opacity="0"/>
 		</radialGradient>
 		<filter id="haze" x="-60%" y="-60%" width="220%" height="220%">
 			<feGaussianBlur stdDeviation="20"/>
@@ -67,30 +67,30 @@
 
 		<!-- Left: title, description, status chip -->
 		<!-- hero-text:start (system font; outline it for the final wordmark) -->
-		<text class="ui" x="56" y="128" font-size="60" font-weight="800" letter-spacing="-1" fill="url(#afterglow)">Afterglow Porchlight</text>
+		<text class="ui" x="56" y="128" font-size="60" font-weight="800" letter-spacing="-1" fill="url(#afterglow)">Porchlight</text>
 		<!-- hero-text:end -->
-		<text class="ui" x="56" y="172" font-size="18" font-weight="500" fill="#e0e0e0">A small welcome program for Afterglow for ReactOS: what changed and where the settings are</text>
+		<text class="ui" x="56" y="172" font-size="18" font-weight="500" fill="#e0e0e0">A welcome tour for Afterglow for ReactOS</text>
 		<g class="ui" font-size="13" font-weight="600" fill="#b4bfce">
-			<rect id="chip-status" data-box="" x="56" y="200" width="134" height="28" rx="14" fill="#a3e635" fill-opacity="0.08" stroke="#a3e635" stroke-opacity="0.45"/>
-			<circle class="motion" cx="74" cy="214" r="4" fill="#a3e635">
+			<rect id="chip-status" data-box="" x="56" y="200" width="134" height="28" rx="14" fill="#ffc46b" fill-opacity="0.08" stroke="#ffc46b" stroke-opacity="0.45"/>
+			<circle class="motion" cx="74" cy="214" r="4" fill="#ffc46b">
 				<animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="1;0.35;1"/>
 			</circle>
-			<circle class="static" cx="74" cy="214" r="4" fill="#a3e635"/>
+			<circle class="static" cx="74" cy="214" r="4" fill="#ffc46b"/>
 			<text data-for="chip-status" x="86" y="219">experimental</text>
 		</g>
-		<text class="mono" x="56" y="266" font-size="12" fill="#8a96aa">Liminal HQ Labs</text>
+		<text class="mono" x="56" y="266" font-size="12" fill="#b4bfce">Liminal HQ Labs</text>
 
 		<!-- Right: a flask bubbling on the bench -->
 		<rect x="860" y="257" width="300" height="2" fill="#b4bfce" opacity="0.35"/>
 		<g class="motion">
-			<ellipse cx="980" cy="212" rx="90" ry="56" fill="#4ade80" opacity="0.2" filter="url(#haze)">
+			<ellipse cx="980" cy="212" rx="90" ry="56" fill="#e8743b" opacity="0.2" filter="url(#haze)">
 				<animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="0.16;0.32;0.16"/>
 			</ellipse>
 		</g>
-		<ellipse class="static" cx="980" cy="212" rx="90" ry="56" fill="#4ade80" opacity="0.24" filter="url(#haze)"/>
+		<ellipse class="static" cx="980" cy="212" rx="90" ry="56" fill="#e8743b" opacity="0.24" filter="url(#haze)"/>
 		<g clip-path="url(#flask-in)">
 			<path fill="url(#liquid)" d="M900 200H1060V260H900Z"/>
-			<g class="motion" fill="#ecfccb">
+			<g class="motion" fill="#fff3de">
 				<circle cx="962" cy="244" r="3" opacity="0">
 					<animate attributeName="cy" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.05;0.7;1" keySplines="0 0 1 1;0.5 0 0.8 1;0 0 1 1" values="244;244;204;204"/>
 					<animate attributeName="opacity" dur="3s" repeatCount="indefinite" keyTimes="0;0.05;0.15;0.6;0.7;1" values="0;0;0.85;0.85;0;0"/>
@@ -104,7 +104,7 @@
 					<animate attributeName="opacity" dur="3s" repeatCount="indefinite" keyTimes="0;0.4;0.5;0.85;0.95;1" values="0;0;0.85;0.85;0;0"/>
 				</circle>
 			</g>
-			<g class="static" fill="#ecfccb" opacity="0.8">
+			<g class="static" fill="#fff3de" opacity="0.8">
 				<circle cx="962" cy="226" r="3"/>
 				<circle cx="990" cy="214" r="4"/>
 				<circle cx="1010" cy="236" r="2.5"/>

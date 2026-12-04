@@ -10,6 +10,7 @@ set -euo pipefail
 
 exe="${1:?usage: scan-pentium.sh <exe>}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=objdump.sh
 source "$here/objdump.sh"
 objdump="$(find_objdump)"
 

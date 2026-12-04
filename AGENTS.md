@@ -18,7 +18,7 @@
 
 ## Project status
 
-Afterglow Porchlight is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) experiment: a small welcome program for Afterglow for ReactOS: what changed and where the settings are. It is **experimental**, so interfaces, file formats and behaviour may change between any two commits. `SPEC.md` is the source of truth for behaviour, and `docs/decisions.md` records why. The [Labs charter](https://github.com/liminal-hq-labs/.github/blob/main/docs/labs-charter.md) covers what that status means and how a project graduates.
+Afterglow Porchlight is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) experiment: a small welcome program for Afterglow for ReactOS: what changed and where the settings are. It is **experimental**, so interfaces, file formats and behaviour may change between any two commits. `SPEC.md` is the source of truth for behaviour, and `docs/decisions.md` records why (`WLC-n`). The [Labs charter](https://github.com/liminal-hq-labs/.github/blob/main/docs/labs-charter.md) covers what that status means and how a project graduates.
 
 ## Spelling and writing
 
@@ -42,7 +42,7 @@ Afterglow Porchlight is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) 
 
 ## Commit messages
 
-**Format:** Conventional Commits (`feat`, `fix`, `docs`, `test`, `ci`, `build`, `chore`, `refactor`, `perf`, `style`), with an optional scope.
+**Format:** Conventional Commits (`feat`, `fix`, `docs`, `test`, `ci`, `build`, `chore`, `refactor`, `perf`, `style`), with a scope that names the area: `model`, `pages`, `win32`, `art`, `ids`, `ci`, `docs`.
 
 - The body explains what and why, not how. Use markdown with **bold labels** and no headings. Hard-wrap.
 - Backtick every code-level reference (identifiers, paths, config keys, flags, crate names). User-facing strings use quotes.
@@ -72,7 +72,9 @@ Afterglow Porchlight is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) 
 - **Shared CI images** come from [`liminal-hq/.github`](https://github.com/liminal-hq/.github) (`ci-rust`, `ci-web`, `tauri-ci-desktop` and others). Pick the leanest tier that fits and pin it by digest. A project image belongs here only when no shared tier covers it.
 - **Dependabot** is off. Add `.github/dependabot.yml` only when the project opts in (see `docs/new-project.md`).
 
-<!-- Add the project's toolchain pin, build container and single local gate (for example `make validate`) here. -->
+- **Toolchain:** Rust 1.98.0, pinned in `rust-toolchain.toml` with `rust-src` for the Win32 build. The host crates are one workspace; `platforms/win32` is its own, with the custom `i586-win32` target and `-Zbuild-std` (`RUSTC_BOOTSTRAP=1` lets the pinned stable toolchain take the unstable flags, as in `afterglow-savers`).
+- **Build output:** set `CARGO_TARGET_DIR` to a folder on a big disk when the home disk is short on room. The checks work from any folder.
+- **Win32 program:** `bash platforms/win32/build.sh` builds `platforms/win32/dist/AGPORCH.EXE`, `bash platforms/win32/check.sh` checks its structure, imports, Pentium code and size, `bash scripts/repro-win32.sh` builds it in three folders and compares the bytes, and `bash scripts/smoke-wine.sh` runs `/selftest` under Wine (a throwaway prefix, never your own).
 
 ## Licence headers
 
@@ -89,7 +91,10 @@ Use `#` comments for shell, YAML, TOML and Dockerfiles, and an XML comment for S
 
 ## Architecture rules
 
-<!-- The few rules that keep the design honest, for example "core first: the library has no UI dependency" or "all I/O is async". Delete this comment when the first rule lands. -->
+- **Pages are data.** Words, pages and buttons live in a pages file, never in Rust. The schema (`schema/pages.schema.json`) and `porchlight-model` change together, and a test keeps them equal.
+- **Windows NT only, Unicode only.** Win32 calls are `…W` entry points imported by name and listed in `platforms/win32/imports.allow`; no Windows 9x, no C runtime, no network.
+- **No writable data in the program.** `/MERGE:.data=.rdata` makes statics read-only, so state lives on the heap and in window data.
+- **Shared with other tools as data only.** The Remix Builder and Lintel get the schema file, not a crate (WLC-10).
 
 - **SPEC first.** A change to behaviour, interfaces, settings or defaults updates `SPEC.md` in the same change.
 
@@ -97,6 +102,9 @@ Use `#` comments for shell, YAML, TOML and Dockerfiles, and an XML comment for S
 
 - `bash scripts/check-headers.sh` — SPDX headers
 - `bash scripts/check-banner.sh` — hero banner rules and text fit (needs `xmllint`, `rsvg-convert`, `python3` and Chromium; `--shots DIR` writes frames to look at)
+- `python3 scripts/check-ids.py` and `python3 -m unittest discover -s scripts/tests` — decision ids and their tests
+- `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` — the host crates (a test needs network once, to fetch the `toml` and `serde_json` crates)
+- `bash platforms/win32/build.sh clippy`, `bash platforms/win32/build.sh`, `bash platforms/win32/check.sh`, `bash scripts/repro-win32.sh` and `bash scripts/smoke-wine.sh` — the ReactOS program
 - `docker run --rm -v "$PWD:/workdir" davidanson/markdownlint-cli2:v0.17.2 "**/*.md"` — markdown
 - `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable scripts/*.sh` — shell scripts
 - `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint` — workflows
@@ -113,9 +121,13 @@ State exactly what was and was not run when reporting results.
 
 ```text
 README.md SPEC.md AGENTS.md CLAUDE.md LICENSE-APACHE LICENSE-MIT
-.editorconfig .markdownlint.jsonc .gitignore rustfmt.toml
+.editorconfig .gitattributes .markdownlint.jsonc .gitignore rustfmt.toml rust-toolchain.toml Cargo.toml
 assets/        hero banner
-docs/          decisions and project notes
-scripts/       header check, banner check and its Chromium text-fit harness
+crates/        porchlight-model (no_std page model) and porchlight-pages (the host checker)
+pages/         the tours: afterglow/pages.en-CA.toml
+schema/        pages.schema.json, the pages file contract
+platforms/     win32: the ReactOS program, its own workspace, target, linker settings, build and check scripts
+docs/          decisions, ids (the decision-id registry), plan and project notes
+scripts/       header check, banner check, decision-id check and next-id.sh, repro and Wine smoke scripts
 .github/       CI workflow, issue and pull request templates, release notes configuration
 ```

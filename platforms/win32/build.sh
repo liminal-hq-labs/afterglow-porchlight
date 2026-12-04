@@ -30,6 +30,7 @@ out="${out:-$here/dist}"
 export RUSTC_BOOTSTRAP=1
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
 target="i586-win32"
+# shellcheck disable=SC2054  # the commas are inside the -Zbuild-std value, not between array elements
 cargo_args=(--release --locked --target "$target.json" -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem -Zjson-target-spec)
 
 case "$action" in
