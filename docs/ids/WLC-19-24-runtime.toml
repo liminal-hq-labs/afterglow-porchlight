@@ -1,0 +1,11 @@
+# Decision-id block WLC-19 to WLC-24. Change the status here (reserved, in use, retired); do not edit by hand otherwise.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+prefix = "WLC"
+first = 19
+last = 24
+owner = "runtime"
+status = "reserved"
+source = "docs/decisions.md"
