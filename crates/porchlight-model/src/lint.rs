@@ -11,7 +11,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::pages::{Page, Pages};
+use crate::pages::{MESSAGES, Page, Pages};
 use crate::toml::Problem;
 
 /// How serious a finding is: an error stops the file being used, a warning is worth a look.
@@ -133,14 +133,48 @@ pub fn body_rows(body: &str) -> usize {
 
 /// The rows a page leaves for its body: [`BODY_ROWS`] less two for every two action rows.
 pub fn rows_available(page: &Page) -> usize {
-	BODY_ROWS.saturating_sub(page.actions.len().div_ceil(2) * 2)
+	BODY_ROWS.saturating_sub(page.actions.len().div_ceil(2) * 2 + page.choosers.len() * 4)
 }
 
 /// Checks a valid tour against the machine. `Pages::parse` has already checked its shape.
 pub fn lint(pages: &Pages, environment: &dyn Environment) -> Vec<Finding> {
 	let mut findings = Vec::new();
 	let roots = environment.run_roots();
+	// Every word the program says must come from the file, so a language file lacking one is an error, not a silent English default.
+	let welcome = &pages.welcome;
+	for (key, present) in [
+		("back", welcome.back.is_some()),
+		("next", welcome.next.is_some()),
+		("close", welcome.close.is_some()),
+		("startup", welcome.startup.is_some()),
+		("step", welcome.step.is_some()),
+		("language_label", welcome.language_label.is_some()),
+	] {
+		if !present {
+			findings.push(error(
+				1,
+				format!(
+					"`[welcome]` lacks `{key}`: every word the program shows must be in the file, in its language"
+				),
+			));
+		}
+	}
+	for (key, _) in MESSAGES {
+		if !pages.messages.has(key) {
+			findings.push(error(1, format!("the file lacks `{key}` in `[messages]`: every word the program shows must be in the file, in its language")));
+		}
+	}
 	for page in &pages.pages {
+		for choice in &page.choices {
+			for name in [&choice.image, &choice.image_light].into_iter().flatten() {
+				if !environment.file_beside_pages(&format!("images\\{name}")) {
+					findings.push(Finding {
+						level: Level::Warning,
+						problem: Problem::new(choice.line, format!("the picture `images\\{name}` of choice `{}` is not beside the pages file; the program shows the label instead", choice.id)),
+					});
+				}
+			}
+		}
 		if let Some(image) = &page.image
 			&& !environment.file_beside_pages(image)
 		{

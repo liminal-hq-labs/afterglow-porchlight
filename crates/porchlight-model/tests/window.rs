@@ -186,25 +186,59 @@ fn play_scripts() {
 }
 
 #[test]
-fn the_language_picker_sits_under_the_body_with_its_button_beside_it_and_leaves_room() {
-	for bottom in [90, 160, 220] {
-		let boxes = picker_boxes(bottom);
-		assert!(boxes.label.y > bottom && boxes.list.y > boxes.label.y);
+fn the_language_list_sits_in_a_strip_just_above_the_bars_rule() {
+	let boxes = language_strip();
+	let rule = CLIENT_HEIGHT - BAR_HEIGHT;
+	assert!(
+		boxes.list.y + 21 < rule,
+		"the visible row ends above the rule"
+	);
+	assert!(boxes.list.y + 21 >= rule - 12, "and is close to it");
+	assert_eq!(boxes.list.x, boxes.label.x + boxes.label.width + 4);
+	assert_eq!(
+		boxes.label.x,
+		BAND_WIDTH + MARGIN,
+		"at the left of the content"
+	);
+	assert!(
+		boxes.label.y >= boxes.list.y && boxes.label.y + boxes.label.height <= boxes.list.y + 21
+	);
+}
+
+#[test]
+fn a_chooser_is_a_label_row_and_a_row_of_pictures_in_the_pictures_aspect() {
+	for count in [1, 3, 5, 6] {
+		let boxes = chooser_layout(100, count);
+		assert_eq!(boxes.items.len(), count);
+		assert!(
+			boxes.dark.y == boxes.light.y && boxes.light.x > boxes.dark.x + boxes.dark.width - 1
+		);
+		assert!(boxes.light.x + boxes.light.width <= CLIENT_WIDTH - MARGIN);
+		assert!(
+			boxes.label.x + boxes.label.width <= boxes.dark.x,
+			"the label does not run into the pair"
+		);
+		let last = boxes.items.last().unwrap();
+		assert!(
+			last.x + last.width <= CLIENT_WIDTH - MARGIN,
+			"{count} pictures fit"
+		);
+		assert!(
+			boxes
+				.items
+				.windows(2)
+				.all(|pair| pair[1].x >= pair[0].x + pair[0].width),
+			"no overlap"
+		);
 		assert_eq!(
-			boxes.button.y, boxes.list.y,
-			"the button is level with the list"
+			boxes.picture.1,
+			boxes.picture.0 * 163 / 180,
+			"the previews are 180 x 163"
 		);
-		assert!(
-			boxes.button.x >= boxes.list.x + boxes.list.width,
-			"the button is beside the list, not over it"
-		);
-		assert!(boxes.button.x + boxes.button.width <= CLIENT_WIDTH - MARGIN);
-		assert!(
-			boxes.note.y >= boxes.list.y + boxes.button.height,
-			"the note is under both"
-		);
-		assert_eq!(boxes.below, boxes.note.y + boxes.note.height);
+		assert_eq!(boxes.below, last.y + last.height);
+		assert!(boxes.items[0].y > boxes.label.y + boxes.label.height);
 	}
+	assert_eq!(chooser_layout(100, 5).picture, (86, 77));
 }
 
 #[test]
@@ -226,4 +260,26 @@ fn high_contrast_is_the_flag_in_the_systems_answer() {
 fn contrast_is_a_switch() {
 	assert!(Switches::parse_text("x /contrast").contrast);
 	assert!(!Switches::parse_text("x /selftest").contrast);
+}
+
+#[test]
+fn play_knows_choices_modes_and_escape() {
+	use porchlight_model::window::fill;
+	assert_eq!(
+		parse_play("choose:3,light,dark,escape").unwrap(),
+		vec![
+			PlayStep::Choose(3),
+			PlayStep::Mode(true),
+			PlayStep::Mode(false),
+			PlayStep::Escape
+		]
+	);
+	assert!(parse_play("choose:x").is_err());
+	assert_eq!(
+		fill(
+			"\u{201c}{label}\u{201d}: {program} {error} {label}",
+			&[("label", "Q"), ("program", "p.exe"), ("error", "5")]
+		),
+		"\u{201c}Q\u{201d}: p.exe 5 Q"
+	);
 }

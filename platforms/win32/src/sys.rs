@@ -31,6 +31,7 @@ pub const BS_PUSHBUTTON: u32 = 0;
 pub const BS_DEFPUSHBUTTON: u32 = 1;
 pub const BS_AUTOCHECKBOX: u32 = 3;
 pub const CW_USEDEFAULT: i32 = i32::MIN;
+pub const SW_HIDE: i32 = 0;
 pub const SW_SHOW: i32 = 5;
 pub const IDC_ARROW: usize = 32512;
 pub const COLOR_WINDOW: usize = 5;
@@ -59,6 +60,50 @@ pub const SM_CYICON: i32 = 12;
 pub const SM_CXSMICON: i32 = 49;
 pub const SM_CYSMICON: i32 = 50;
 pub const IMAGE_ICON: u32 = 1;
+pub const IMAGE_BITMAP: u32 = 0;
+pub const LR_LOADFROMFILE: u32 = 0x0010;
+pub const BS_OWNERDRAW: u32 = 0x000B;
+pub const BS_AUTORADIOBUTTON: u32 = 0x0009;
+pub const BS_PUSHLIKE: u32 = 0x1000;
+pub const ES_MULTILINE: u32 = 0x0004;
+pub const ES_AUTOVSCROLL: u32 = 0x0040;
+pub const ES_READONLY: u32 = 0x0800;
+pub const WS_BORDER: u32 = 0x0080_0000;
+pub const EM_SETLIMITTEXT: u32 = 0x00C5;
+pub const WM_DRAWITEM: u32 = 0x002B;
+pub const ODS_SELECTED: u32 = 0x0001;
+pub const ODS_FOCUS: u32 = 0x0010;
+pub const HALFTONE: i32 = 4;
+pub const SPI_SETCURSORS: u32 = 0x0057;
+pub const SPIF_UPDATEINIFILE: u32 = 1;
+pub const SPIF_SENDCHANGE: u32 = 2;
+pub const REG_EXPAND_SZ: u32 = 2;
+
+/// `DRAWITEMSTRUCT`, which an owner-drawn button's parent receives with `WM_DRAWITEM`.
+#[repr(C)]
+pub struct DrawItem {
+	pub control_type: u32,
+	pub control_id: u32,
+	pub item_id: u32,
+	pub action: u32,
+	pub state: u32,
+	pub window: Handle,
+	pub dc: Handle,
+	pub rect: Rect,
+	pub data: usize,
+}
+
+/// The start of a `BITMAP`, as `GetObjectW` fills it.
+#[repr(C)]
+pub struct BitmapHeader {
+	pub kind: i32,
+	pub width: i32,
+	pub height: i32,
+	pub width_bytes: i32,
+	pub planes: u16,
+	pub bits_pixel: u16,
+	pub bits: *mut c_void,
+}
 pub const CBS_DROPDOWNLIST: u32 = 3;
 pub const WS_VSCROLL: u32 = 0x0020_0000;
 pub const CB_ADDSTRING: u32 = 0x0143;
@@ -89,12 +134,20 @@ pub const BST_CHECKED: usize = 1;
 pub const VK_ESCAPE: usize = 0x1B;
 pub const VK_PRIOR: usize = 0x21;
 pub const VK_NEXT: usize = 0x22;
+pub const WM_VSCROLL: u32 = 0x0115;
+pub const SB_PAGEUP: usize = 2;
+pub const SB_PAGEDOWN: usize = 3;
+pub const SB_TOP: usize = 6;
+pub const SB_BOTTOM: usize = 7;
+pub const VK_END: usize = 0x23;
+pub const VK_HOME: usize = 0x24;
 pub const VK_F1: usize = 0x70;
 
 // Drawing.
 pub const DT_WORDBREAK: u32 = 0x0010;
 pub const DT_NOPREFIX: u32 = 0x0800;
 pub const DT_CALCRECT: u32 = 0x0400;
+pub const DT_CENTER: u32 = 0x0001;
 pub const DT_LEFT: u32 = 0;
 pub const DT_SINGLELINE: u32 = 0x0020;
 pub const DT_VCENTER: u32 = 0x0004;
@@ -346,6 +399,8 @@ unsafe extern "system" {
 	pub fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
 	pub fn DrawTextW(dc: Handle, text: *const u16, count: i32, rect: *mut Rect, format: u32) -> i32;
 	pub fn GetSysColorBrush(index: i32) -> Handle;
+	pub fn DrawFocusRect(dc: Handle, rect: *const Rect) -> i32;
+	pub fn FrameRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
 	pub fn GetSysColor(index: i32) -> u32;
 	pub fn SystemParametersInfoW(action: u32, param: u32, data: *mut c_void, winini: u32) -> i32;
 	pub fn GetSystemMetrics(index: i32) -> i32;
@@ -375,6 +430,24 @@ unsafe extern "system" {
 		face: *const u16,
 	) -> Handle;
 	pub fn CreateSolidBrush(colour: u32) -> Handle;
+	pub fn CreateCompatibleDC(dc: Handle) -> Handle;
+	pub fn DeleteDC(dc: Handle) -> i32;
+	pub fn SetStretchBltMode(dc: Handle, mode: i32) -> i32;
+	pub fn GetObjectW(object: Handle, count: i32, buffer: *mut c_void) -> i32;
+	#[allow(clippy::too_many_arguments)]
+	pub fn StretchBlt(
+		dst: Handle,
+		x: i32,
+		y: i32,
+		w: i32,
+		h: i32,
+		src: Handle,
+		sx: i32,
+		sy: i32,
+		sw: i32,
+		sh: i32,
+		rop: u32,
+	) -> i32;
 	pub fn DeleteObject(object: Handle) -> i32;
 	pub fn SelectObject(dc: Handle, object: Handle) -> Handle;
 	pub fn SetBkMode(dc: Handle, mode: i32) -> i32;

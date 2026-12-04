@@ -10,6 +10,30 @@ title = "Test tour yy"
 product = "Test"
 language = "yy"
 language_name = "Test language Y"
+back = "&Back"
+next = "&Next"
+close = "&Close"
+startup = "&Startup"
+step = "{n}/{total}"
+language_label = "Lang"
+
+[messages]
+keys_help = """Tab and Shift+Tab move between the controls.
+Enter presses the button that has the focus.
+Alt+N and Alt+B go to the next and the previous page; so do Page Down and Page Up.
+In a list of changes, Page Up, Page Down, Home, End and the mouse wheel scroll it, and Esc goes back to the tour.
+Esc closes the tour."""
+keys_caption = "Keys"
+not_allowed = "\u201c{label}\u201d is set up to run \u201c{program}\u201d, which is outside the system folder and the tour's own folder, so it was not started."
+not_started = "\u201c{label}\u201d could not be opened.\n\n{program}\nWindows error {error}."
+startup_not_saved = "The startup setting could not be saved."
+not_applied = "\u201c{label}\u201d could not be applied."
+mode_dark = "&Dark"
+mode_light = "&Light"
+view_notepad = "Open in &Notepad"
+view_back = "&Back to the tour"
+
+
 
 [[page]]
 id = "p1"

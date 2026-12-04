@@ -5,28 +5,158 @@
 	"description": "The contract of a Porchlight pages file, after it is read as TOML. `porchlight-pages check` also enforces what a schema cannot: unique ids, the files and programs the pages name, and whether the text fits. (c) Copyright 2026 Liminal HQ, Scott Morris. SPDX-License-Identifier: Apache-2.0 OR MIT",
 	"type": "object",
 	"additionalProperties": false,
-	"required": ["schema", "welcome", "page"],
+	"required": [
+		"schema",
+		"welcome",
+		"page"
+	],
 	"properties": {
-		"schema": { "const": 1 },
+		"schema": {
+			"const": 1
+		},
 		"welcome": {
 			"type": "object",
 			"additionalProperties": false,
-			"required": ["title", "product"],
+			"required": [
+				"title",
+				"product"
+			],
 			"properties": {
-				"title": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The window title prefix, and the Start menu entry a remix names" },
-				"product": { "type": "string", "minLength": 1, "maxLength": 60 },
-				"allow_external_run": { "type": "boolean", "default": false, "description": "Let an action run a program outside %SystemRoot% and the pages file's folder" },
-				"language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$", "description": "The language of the words, such as en or fr-CA; needed in every file when a tour has more than one language file" },
-				"language_name": { "type": "string", "minLength": 1, "maxLength": 60, "description": "The language's name in itself, such as Français (Canada): what the language list shows" },
-				"back": { "type": "string", "minLength": 1, "maxLength": 32, "description": "The Back button's words; & marks the Alt key" },
-				"next": { "type": "string", "minLength": 1, "maxLength": 32 },
-				"close": { "type": "string", "minLength": 1, "maxLength": 32 },
-				"startup": { "type": "string", "minLength": 1, "maxLength": 32, "description": "The words of the Show this at startup box" },
-				"step": { "type": "string", "pattern": "\\{n\\}.*\\{total\\}|\\{total\\}.*\\{n\\}", "description": "Step {n} of {total}" },
-				"language_label": { "type": "string", "minLength": 1, "maxLength": 32 },
-				"language_note": { "type": "string", "minLength": 1, "maxLength": 140, "description": "A short line under the language list" }
+				"title": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 60,
+					"description": "The window title prefix, and the Start menu entry a remix names"
+				},
+				"product": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 60
+				},
+				"allow_external_run": {
+					"type": "boolean",
+					"default": false,
+					"description": "Let an action run a program outside %SystemRoot% and the pages file's folder"
+				},
+				"language": {
+					"type": "string",
+					"pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+					"description": "The language of the words, such as en or fr-CA; needed in every file when a tour has more than one language file"
+				},
+				"language_name": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 60,
+					"description": "The language's name in itself, such as Français (Canada): what the language list shows"
+				},
+				"back": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 32,
+					"description": "The Back button's words; & marks the Alt key"
+				},
+				"next": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 32
+				},
+				"close": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 32
+				},
+				"startup": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 32,
+					"description": "The words of the Show this at startup box"
+				},
+				"step": {
+					"type": "string",
+					"pattern": "\\{n\\}.*\\{total\\}|\\{total\\}.*\\{n\\}",
+					"description": "Step {n} of {total}"
+				},
+				"language_label": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 32
+				}
 			},
-			"dependentRequired": { "language": ["language_name"], "language_name": ["language"] }
+			"dependentRequired": {
+				"language": [
+					"language_name"
+				],
+				"language_name": [
+					"language"
+				]
+			}
+		},
+		"messages": {
+			"type": "object",
+			"additionalProperties": false,
+			"description": "Every other word the program says; the checker requires all of them in every language file",
+			"properties": {
+				"keys_help": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "The F1 box: the keys"
+				},
+				"keys_caption": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "Its title"
+				},
+				"not_allowed": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "A button set up to run a program outside the allowed folders; {label} and {program}"
+				},
+				"not_started": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "A button whose program would not start; {label}, {program} and {error}"
+				},
+				"startup_not_saved": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "The startup box could not be saved"
+				},
+				"not_applied": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "A chosen scheme could not be applied; {label}"
+				},
+				"mode_dark": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "The Dark choice of a chooser's pair; & marks the Alt key"
+				},
+				"mode_light": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "The Light choice"
+				},
+				"view_notepad": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "The button that opens a shown file in Notepad"
+				},
+				"view_back": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 400,
+					"description": "The button that returns from a shown file to the page"
+				}
+			}
 		},
 		"page": {
 			"type": "array",
@@ -35,37 +165,193 @@
 			"items": {
 				"type": "object",
 				"additionalProperties": false,
-				"required": ["id", "title", "body"],
+				"required": [
+					"id",
+					"title",
+					"body"
+				],
 				"properties": {
-					"id": { "$ref": "#/$defs/id" },
-					"title": { "type": "string", "minLength": 1, "maxLength": 60 },
-					"image": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$", "description": "A built-in image name, or a 24-bit BMP beside the pages file" },
-					"alt": { "type": "string", "minLength": 1, "description": "What the image shows; required when there is an image" },
-					"body": { "type": "string", "minLength": 1, "description": "Paragraphs separated by a blank line; a line starting with `- ` is a bullet" },
-					"language_picker": { "type": "boolean", "default": false, "description": "Show the language list under the body, with the page's first action beside it and the welcome table's language_note under them; the list shows only when there is more than one language" },
+					"id": {
+						"$ref": "#/$defs/id"
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 60
+					},
+					"image": {
+						"type": "string",
+						"pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$",
+						"description": "A built-in image name, or a 24-bit BMP beside the pages file"
+					},
+					"alt": {
+						"type": "string",
+						"minLength": 1,
+						"description": "What the image shows; required when there is an image"
+					},
+					"body": {
+						"type": "string",
+						"minLength": 1,
+						"description": "Paragraphs separated by a blank line; a line starting with `- ` is a bullet"
+					},
+					"language_picker": {
+						"type": "boolean",
+						"default": false,
+						"description": "Show the tour's language list in a strip above the bottom bar, only when there is more than one language file; page 1 declares it and a remix can drop it"
+					},
 					"action": {
 						"type": "array",
 						"maxItems": 6,
 						"items": {
 							"type": "object",
 							"additionalProperties": false,
-							"required": ["id", "label", "run"],
+							"required": [
+								"id",
+								"label"
+							],
 							"properties": {
-								"id": { "$ref": "#/$defs/id" },
-								"label": { "type": "string", "minLength": 1, "maxLength": 32 },
-								"icon": { "$ref": "#/$defs/id", "description": "The name of a built-in 32 px icon" },
-								"run": { "type": "string", "minLength": 1, "description": "A program: a bare name is looked up in %SystemRoot%\\system32" },
-								"args": { "type": "string" },
-								"when": { "type": "string", "pattern": "^(exists:.+|not-exists:.+|live|installed)$", "description": "Hide the action when this is false" }
+								"id": {
+									"$ref": "#/$defs/id"
+								},
+								"label": {
+									"type": "string",
+									"minLength": 1,
+									"maxLength": 32
+								},
+								"icon": {
+									"$ref": "#/$defs/id",
+									"description": "The name of a built-in 32 px icon"
+								},
+								"run": {
+									"type": "string",
+									"minLength": 1,
+									"description": "A program: a bare name is looked up in %SystemRoot%\\system32; not with view"
+								},
+								"args": {
+									"type": "string"
+								},
+								"when": {
+									"type": "string",
+									"pattern": "^(exists:.+|not-exists:.+|live|installed)$",
+									"description": "Hide the action when this is false"
+								},
+								"view": {
+									"type": "string",
+									"minLength": 1,
+									"description": "A text file shown in the window, read-only and scrollable, with Notepad as the fallback; replaces run and args"
+								}
+							}
+						}
+					},
+					"chooser": {
+						"type": "array",
+						"maxItems": 2,
+						"items": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"id",
+								"label"
+							],
+							"properties": {
+								"id": {
+									"$ref": "#/$defs/id"
+								},
+								"label": {
+									"type": "string",
+									"minLength": 1,
+									"maxLength": 32
+								},
+								"modes": {
+									"type": "boolean",
+									"default": false,
+									"description": "Show a Dark and a Light choice; each choice then needs value_light"
+								},
+								"apply": {
+									"enum": [
+										"command",
+										"cursors"
+									],
+									"default": "command",
+									"description": "command runs run and args with {value} replaced; cursors switches the pointer scheme the value names"
+								},
+								"run": {
+									"type": "string",
+									"minLength": 1
+								},
+								"args": {
+									"type": "string"
+								},
+								"current": {
+									"type": "string",
+									"pattern": "^HK(CU|LM)\\\\.+\\|.*$",
+									"description": "Where the system keeps what is chosen now, HKCU\\path|ValueName; the choice with that value is marked"
+								}
+							}
+						}
+					},
+					"choice": {
+						"type": "array",
+						"maxItems": 12,
+						"items": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": [
+								"chooser",
+								"id",
+								"label",
+								"value"
+							],
+							"properties": {
+								"chooser": {
+									"$ref": "#/$defs/id"
+								},
+								"id": {
+									"$ref": "#/$defs/id"
+								},
+								"label": {
+									"type": "string",
+									"minLength": 1,
+									"maxLength": 32
+								},
+								"image": {
+									"type": "string",
+									"pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$",
+									"description": "A BMP in the program's images folder; the label is shown when it is missing"
+								},
+								"image_light": {
+									"type": "string",
+									"pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$"
+								},
+								"value": {
+									"type": "string",
+									"minLength": 1
+								},
+								"value_light": {
+									"type": "string",
+									"minLength": 1
+								},
+								"value_alt": {
+									"type": "string",
+									"minLength": 1,
+									"description": "A second name the value may go by"
+								}
 							}
 						}
 					}
 				},
-				"dependentRequired": { "image": ["alt"] }
+				"dependentRequired": {
+					"image": [
+						"alt"
+					]
+				}
 			}
 		}
 	},
 	"$defs": {
-		"id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" }
+		"id": {
+			"type": "string",
+			"pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+		}
 	}
 }

@@ -14,7 +14,7 @@ use alloc::vec::Vec;
 use crate::toml::{self, Item, Problem, Table, Value};
 
 /// The keys each table of a pages file may have. `schema/pages.schema.json` lists the same ones, and a test keeps the two equal.
-pub const ROOT_KEYS: &[&str] = &["schema", "welcome", "page"];
+pub const ROOT_KEYS: &[&str] = &["schema", "welcome", "messages", "page"];
 pub const WELCOME_KEYS: &[&str] = &[
 	"title",
 	"product",
@@ -27,7 +27,6 @@ pub const WELCOME_KEYS: &[&str] = &[
 	"startup",
 	"step",
 	"language_label",
-	"language_note",
 ];
 pub const PAGE_KEYS: &[&str] = &[
 	"id",
@@ -37,8 +36,51 @@ pub const PAGE_KEYS: &[&str] = &[
 	"body",
 	"language_picker",
 	"action",
+	"chooser",
+	"choice",
 ];
-pub const ACTION_KEYS: &[&str] = &["id", "label", "icon", "run", "args", "when"];
+pub const ACTION_KEYS: &[&str] = &["id", "label", "icon", "run", "args", "when", "view"];
+pub const CHOOSER_KEYS: &[&str] = &["id", "label", "modes", "apply", "run", "args", "current"];
+pub const CHOICE_KEYS: &[&str] = &[
+	"chooser",
+	"id",
+	"label",
+	"image",
+	"image_light",
+	"value",
+	"value_light",
+	"value_alt",
+];
+
+/// The words the program says that are not on a page, with the English each falls back to when a remix's file lacks one (the checker
+/// fails such a file, so the fallback is for a file that was never checked). `{label}`, `{program}` and `{error}` are filled in.
+pub const MESSAGES: &[(&str, &str)] = &[
+	(
+		"keys_help",
+		"Tab and Shift+Tab move between the controls.\nEnter presses the button that has the focus.\nAlt+N and Alt+B go to the next and the previous page; so do Page Down and Page Up.\nEsc closes the tour.",
+	),
+	("keys_caption", "Keys"),
+	(
+		"not_allowed",
+		"\u{201c}{label}\u{201d} is set up to run \u{201c}{program}\u{201d}, which is outside the system folder and the tour's own folder, so it was not started.",
+	),
+	(
+		"not_started",
+		"\u{201c}{label}\u{201d} could not be opened.\n\n{program}\nWindows error {error}.",
+	),
+	(
+		"startup_not_saved",
+		"The startup setting could not be saved.",
+	),
+	(
+		"not_applied",
+		"\u{201c}{label}\u{201d} could not be applied.",
+	),
+	("mode_dark", "&Dark"),
+	("mode_light", "&Light"),
+	("view_notepad", "Open in &Notepad"),
+	("view_back", "&Back to the tour"),
+];
 
 /// The only schema this program reads.
 pub const SCHEMA: i64 = 1;
@@ -49,8 +91,9 @@ pub const MAX_ACTIONS: usize = 6;
 /// The longest title of a window, a page or an action label, in characters.
 pub const MAX_TITLE: usize = 60;
 pub const MAX_LABEL: usize = 32;
-/// The longest note under the language list.
-pub const MAX_NOTE: usize = 140;
+/// The most choosers a page may have, and the most choices each.
+pub const MAX_CHOOSERS: usize = 2;
+pub const MAX_CHOICES: usize = 6;
 
 /// The tour's own details.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,8 +116,6 @@ pub struct Welcome {
 	/// "Step {n} of {total}".
 	pub step: Option<String>,
 	pub language_label: Option<String>,
-	/// A short line under the language list, such as a note that the Windows language may need a log off.
-	pub language_note: Option<String>,
 }
 
 impl Welcome {
@@ -97,9 +138,29 @@ impl Welcome {
 	pub fn language_label_text(&self) -> &str {
 		self.language_label.as_deref().unwrap_or("Language")
 	}
-	/// The note under the language list; empty when the file gives none.
-	pub fn language_note_text(&self) -> &str {
-		self.language_note.as_deref().unwrap_or("")
+}
+
+/// The words that are not on a page (see [`MESSAGES`]), as a file gives them.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Messages {
+	pub values: Vec<(String, String)>,
+}
+
+impl Messages {
+	/// The words for a key: the file's, else the English default.
+	pub fn get(&self, key: &str) -> &str {
+		if let Some((_, text)) = self.values.iter().find(|(name, _)| name == key) {
+			return text;
+		}
+		MESSAGES
+			.iter()
+			.find(|(name, _)| *name == key)
+			.map_or("", |(_, text)| text)
+	}
+
+	/// Whether the file itself gave the key.
+	pub fn has(&self, key: &str) -> bool {
+		self.values.iter().any(|(name, _)| name == key)
 	}
 }
 
@@ -164,7 +225,52 @@ pub struct Action {
 	pub run: String,
 	pub args: String,
 	pub when: Option<When>,
+	/// A text file to show in the window (a read-only, scrollable view); `run` is then empty and the button's only job is the view, with
+	/// Notepad as the fallback when the file will not read.
+	pub view: Option<String>,
 	/// The line the action starts on, for messages from later checks.
+	pub line: usize,
+}
+
+/// How choosing an item is carried out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Apply {
+	/// Run the chooser's `run` and `args`, with `{value}` replaced by the item's value (its light value in light mode).
+	Command,
+	/// Switch the pointer scheme named by the item's value (or `value_alt`): the program writes the scheme's cursors under
+	/// `HKCU\Control Panel\Cursors` and tells the system.
+	Cursors,
+}
+
+/// A group of choices on a page, shown as a row of pictures with an optional Dark and Light pair.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Chooser {
+	pub id: String,
+	pub label: String,
+	/// Whether the Dark and Light pair is shown; the choices then have light pictures and values.
+	pub modes: bool,
+	pub apply: Apply,
+	pub run: String,
+	pub args: String,
+	/// Where the system keeps what is chosen now, `HKCU\\path|Value` (an empty value name is the key's default): the choice whose value
+	/// equals it is marked.
+	pub current: Option<String>,
+	pub line: usize,
+}
+
+/// One picture a person can pick.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Choice {
+	pub chooser: String,
+	pub id: String,
+	pub label: String,
+	/// A BMP in the program's `images` folder; the label is shown instead when it is missing.
+	pub image: Option<String>,
+	pub image_light: Option<String>,
+	pub value: String,
+	pub value_light: Option<String>,
+	/// A second name the value may go by (a scheme renamed in a later release).
+	pub value_alt: Option<String>,
 	pub line: usize,
 }
 
@@ -183,6 +289,8 @@ pub struct Page {
 	/// language, and the page's first action then sits beside it.
 	pub language_picker: bool,
 	pub actions: Vec<Action>,
+	pub choosers: Vec<Chooser>,
+	pub choices: Vec<Choice>,
 	pub line: usize,
 }
 
@@ -190,6 +298,7 @@ pub struct Page {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pages {
 	pub welcome: Welcome,
+	pub messages: Messages,
 	pub pages: Vec<Page>,
 }
 
@@ -234,6 +343,9 @@ fn build(root: &Table, problems: &mut Vec<Problem>) -> Option<Pages> {
 			None
 		}
 	};
+	let messages = root
+		.table("messages")
+		.map(|table| messages(table, problems));
 	let mut pages = Vec::new();
 	match root.array("page") {
 		Some(tables) => {
@@ -264,8 +376,37 @@ fn build(root: &Table, problems: &mut Vec<Problem>) -> Option<Pages> {
 	}
 	Some(Pages {
 		welcome: welcome?,
+		messages: messages.unwrap_or_default(),
 		pages,
 	})
+}
+
+fn messages(table: &Table, problems: &mut Vec<Problem>) -> Messages {
+	let keys: Vec<&str> = MESSAGES.iter().map(|(name, _)| *name).collect();
+	allow_only(table, &keys, "`[messages]`", problems);
+	let mut values = Vec::new();
+	for (key, default) in MESSAGES {
+		if let Some(text) = optional_text(table, key, problems) {
+			let line = table.get(key).map_or(table.line, |item| item.line);
+			if text.is_empty() || text.chars().count() > 400 {
+				problems.push(Problem::new(
+					line,
+					format!("`{key}` must be 1 to 400 characters"),
+				));
+				continue;
+			}
+			for token in ["{label}", "{program}", "{error}"] {
+				if default.contains(token) && !text.contains(token) {
+					problems.push(Problem::new(
+						line,
+						format!("`{key}` must contain `{token}`"),
+					));
+				}
+			}
+			values.push((String::from(*key), text));
+		}
+	}
+	Messages { values }
 }
 
 fn welcome(table: &Table, problems: &mut Vec<Problem>) -> Welcome {
@@ -308,15 +449,6 @@ fn welcome(table: &Table, problems: &mut Vec<Problem>) -> Welcome {
 		words("startup"),
 		words("language_label"),
 	);
-	let language_note = optional_text(table, "language_note", problems);
-	if let (Some(text), Some(item)) = (&language_note, table.get("language_note"))
-		&& (text.is_empty() || text.chars().count() > MAX_NOTE)
-	{
-		problems.push(Problem::new(
-			item.line,
-			format!("`language_note` must be 1 to {MAX_NOTE} characters"),
-		));
-	}
 	let step = optional_text(table, "step", problems);
 	if let (Some(text), Some(item)) = (&step, table.get("step"))
 		&& !(text.contains("{n}") && text.contains("{total}"))
@@ -338,7 +470,6 @@ fn welcome(table: &Table, problems: &mut Vec<Problem>) -> Welcome {
 		startup,
 		step,
 		language_label,
-		language_note,
 	}
 }
 
@@ -388,6 +519,67 @@ fn page(table: &Table, problems: &mut Vec<Problem>) -> Page {
 			seen.push(&action.id);
 		}
 	}
+	let mut choosers = Vec::new();
+	if let Some(tables) = table.array("chooser") {
+		if tables.len() > MAX_CHOOSERS {
+			problems.push(Problem::new(
+				tables[MAX_CHOOSERS].line,
+				format!("a page has at most {MAX_CHOOSERS} choosers"),
+			));
+		}
+		for chooser_table in tables {
+			choosers.push(chooser(chooser_table, problems));
+		}
+	}
+	let mut choices = Vec::new();
+	if let Some(tables) = table.array("choice") {
+		for choice_table in tables {
+			choices.push(choice(choice_table, problems));
+		}
+	}
+	for item in &choices {
+		if !choosers.iter().any(|c| c.id == item.chooser) {
+			problems.push(Problem::new(
+				item.line,
+				format!(
+					"the choice `{}` names the chooser `{}`, which this page does not have",
+					item.id, item.chooser
+				),
+			));
+		}
+	}
+	for c in &choosers {
+		let own: Vec<&Choice> = choices.iter().filter(|item| item.chooser == c.id).collect();
+		if own.is_empty() {
+			problems.push(Problem::new(
+				c.line,
+				format!("the chooser `{}` has no `[[page.choice]]`", c.id),
+			));
+		}
+		if own.len() > MAX_CHOICES {
+			problems.push(Problem::new(
+				own[MAX_CHOICES].line,
+				format!("a chooser has at most {MAX_CHOICES} choices"),
+			));
+		}
+		for (index, item) in own.iter().enumerate() {
+			if own[..index].iter().any(|earlier| earlier.id == item.id) {
+				problems.push(Problem::new(
+					item.line,
+					format!("two choices of `{}` have the id `{}`", c.id, item.id),
+				));
+			}
+			if c.modes && item.value_light.is_none() {
+				problems.push(Problem::new(
+					item.line,
+					format!(
+						"the chooser `{}` has modes, so the choice `{}` needs `value_light`",
+						c.id, item.id
+					),
+				));
+			}
+		}
+	}
 	Page {
 		id,
 		title,
@@ -396,6 +588,8 @@ fn page(table: &Table, problems: &mut Vec<Problem>) -> Page {
 		body,
 		language_picker,
 		actions,
+		choosers,
+		choices,
 		line: table.line,
 	}
 }
@@ -415,7 +609,18 @@ fn action(table: &Table, problems: &mut Vec<Problem>) -> Action {
 			),
 		));
 	}
-	let run = required_text(table, "run", usize::MAX, problems);
+	let view = optional_text(table, "view", problems);
+	let run = if view.is_some() {
+		if table.get("run").is_some() || table.get("args").is_some() {
+			problems.push(Problem::new(
+				table.line,
+				"an action with `view` has no `run` or `args`",
+			));
+		}
+		String::new()
+	} else {
+		required_text(table, "run", usize::MAX, problems)
+	};
 	let args = optional_text(table, "args", problems).unwrap_or_default();
 	let when = optional_text(table, "when", problems).and_then(|text| match When::parse(&text) {
 		Ok(when) => Some(when),
@@ -434,6 +639,85 @@ fn action(table: &Table, problems: &mut Vec<Problem>) -> Action {
 		run,
 		args,
 		when,
+		view,
+		line: table.line,
+	}
+}
+
+fn chooser(table: &Table, problems: &mut Vec<Problem>) -> Chooser {
+	allow_only(table, CHOOSER_KEYS, "a `[[page.chooser]]`", problems);
+	let id = required_id(table, problems);
+	let label = required_text(table, "label", MAX_LABEL, problems);
+	let modes = optional_bool(table, "modes", problems).unwrap_or(false);
+	let apply = match optional_text(table, "apply", problems).as_deref() {
+		None | Some("command") => Apply::Command,
+		Some("cursors") => Apply::Cursors,
+		Some(other) => {
+			problems.push(Problem::new(
+				table.get("apply").map_or(table.line, |item| item.line),
+				format!("`apply = \"{other}\"` must be `command` or `cursors`"),
+			));
+			Apply::Command
+		}
+	};
+	let run = if apply == Apply::Command {
+		required_text(table, "run", usize::MAX, problems)
+	} else {
+		String::new()
+	};
+	let args = optional_text(table, "args", problems).unwrap_or_default();
+	let current = optional_text(table, "current", problems);
+	if let Some(spec) = &current
+		&& !((spec.starts_with("HKCU\\") || spec.starts_with("HKLM\\")) && spec.contains('|'))
+	{
+		problems.push(Problem::new(
+			table.get("current").map_or(table.line, |item| item.line),
+			"`current` is `HKCU\\path|ValueName` (or `HKLM\\...`)",
+		));
+	}
+	Chooser {
+		id,
+		label,
+		modes,
+		apply,
+		run,
+		args,
+		current,
+		line: table.line,
+	}
+}
+
+fn choice(table: &Table, problems: &mut Vec<Problem>) -> Choice {
+	allow_only(table, CHOICE_KEYS, "a `[[page.choice]]`", problems);
+	let id = required_id(table, problems);
+	let chooser = required_text(table, "chooser", usize::MAX, problems);
+	let label = required_text(table, "label", MAX_LABEL, problems);
+	let value = required_text(table, "value", usize::MAX, problems);
+	let mut file = |key: &str| {
+		let name = optional_text(table, key, problems)?;
+		if !valid_file_name(&name) {
+			problems.push(Problem::new(
+				table.get(key).map_or(table.line, |item| item.line),
+				format!(
+					"the image `{name}` must be a file name of letters, digits, `.`, `_` and `-`, with no folder"
+				),
+			));
+			return None;
+		}
+		Some(name)
+	};
+	let (image, image_light) = (file("image"), file("image_light"));
+	let value_light = optional_text(table, "value_light", problems);
+	let value_alt = optional_text(table, "value_alt", problems);
+	Choice {
+		chooser,
+		id,
+		label,
+		image,
+		image_light,
+		value,
+		value_light,
+		value_alt,
 		line: table.line,
 	}
 }
@@ -603,9 +887,13 @@ pub fn describe(pages: &Pages, index: usize) -> String {
 	out.push_str(page.body.trim_end());
 	out.push('\n');
 	for action in &page.actions {
+		let what = match &action.view {
+			Some(path) => format!("view {path}"),
+			None => action.run.clone(),
+		};
 		out.push_str(&format!(
 			"\n[{}] {} \u{2192} {}",
-			action.id, action.label, action.run
+			action.id, action.label, what
 		));
 		if !action.args.is_empty() {
 			out.push(' ');
@@ -616,6 +904,35 @@ pub fn describe(pages: &Pages, index: usize) -> String {
 		}
 	}
 	if !page.actions.is_empty() {
+		out.push('\n');
+	}
+	for chooser in &page.choosers {
+		out.push_str(&format!(
+			"\n[chooser {}] {}{} \u{2192} {}",
+			chooser.id,
+			chooser.label,
+			if chooser.modes {
+				" (dark and light)"
+			} else {
+				""
+			},
+			match chooser.apply {
+				Apply::Cursors => String::from("pointer scheme"),
+				Apply::Command => format!("{} {}", chooser.run, chooser.args),
+			}
+		));
+		if let Some(current) = &chooser.current {
+			out.push_str(&format!(" (current {current})"));
+		}
+		for choice in page.choices.iter().filter(|c| c.chooser == chooser.id) {
+			out.push_str(&format!(
+				"\n  [{}] {} = {}",
+				choice.id, choice.label, choice.value
+			));
+			if let Some(light) = &choice.value_light {
+				out.push_str(&format!(" / {light}"));
+			}
+		}
 		out.push('\n');
 	}
 	out
@@ -670,6 +987,7 @@ pub fn check_set(files: &[(&str, &Pages)]) -> Vec<String> {
 					action.args.clone(),
 					action.when.clone(),
 					action.icon.clone(),
+					action.view.clone(),
 				)
 			};
 			let (left, right): (Vec<_>, Vec<_>) = (
@@ -678,6 +996,40 @@ pub fn check_set(files: &[(&str, &Pages)]) -> Vec<String> {
 			);
 			if left != right {
 				problems.push(format!("{name}: the actions of page `{}` differ from {base_name} (the ids, programs, arguments, conditions and icons must be the same; only the labels may change)", a.id));
+			}
+			let chooser_key = |page: &Page| {
+				page.choosers
+					.iter()
+					.map(|c| {
+						(
+							c.id.clone(),
+							c.modes,
+							c.apply == Apply::Cursors,
+							c.run.clone(),
+							c.args.clone(),
+							c.current.clone(),
+						)
+					})
+					.collect::<Vec<_>>()
+			};
+			let choice_key = |page: &Page| {
+				page.choices
+					.iter()
+					.map(|c| {
+						(
+							c.chooser.clone(),
+							c.id.clone(),
+							c.image.clone(),
+							c.image_light.clone(),
+							c.value.clone(),
+							c.value_light.clone(),
+							c.value_alt.clone(),
+						)
+					})
+					.collect::<Vec<_>>()
+			};
+			if chooser_key(a) != chooser_key(b) || choice_key(a) != choice_key(b) {
+				problems.push(format!("{name}: the choosers and choices of page `{}` differ from {base_name} (only the labels may change)", a.id));
 			}
 			if a.language_picker != b.language_picker {
 				problems.push(format!(

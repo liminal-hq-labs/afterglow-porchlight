@@ -9,11 +9,12 @@ use alloc::vec::Vec;
 use core::ffi::c_void;
 
 use porchlight_model::Pages;
+use porchlight_model::pages::{Action, Apply};
 use porchlight_model::window::{self, Box2, PlayStep, Switches, parse_play};
 
 use crate::sys::{self, Handle};
 use crate::util::{message, utf16, utf16z};
-use crate::{actions, startup};
+use crate::{actions, apply, startup};
 
 /// The id of the icon group in the program's resources (`build.rs` writes it from `res/agporch.ico`).
 const ICON_GROUP: usize = 1;
@@ -25,12 +26,25 @@ const ID_CLOSE: usize = 103;
 const ID_CHECK: usize = 104;
 const ID_LANG: usize = 105;
 const ID_LANG_LABEL: usize = 106;
+const ID_MODE_DARK: usize = 107;
+const ID_MODE_LIGHT: usize = 108;
+const ID_VIEW_NOTEPAD: usize = 109;
+const ID_VIEW_BACK: usize = 110;
+const ID_VIEW_EDIT: usize = 111;
+const ID_CHOOSER_LABEL: usize = 112;
+/// The first id of a page's choices: `ID_CHOICE + n` is the n-th `[[page.choice]]` of the page.
+const ID_CHOICE: usize = 300;
 /// Posted to the window when a language is picked, so the list is not destroyed from inside its own notification.
 const WM_LANGUAGE: u32 = sys::WM_APP + 1;
 const ID_ACTION: usize = 200;
 const TIMER_SELFTEST: usize = 1;
 const TIMER_AUTOPLAY: usize = 2;
 const TIMER_PLAY: usize = 3;
+/// A choice applies once: further clicks are ignored until this fires, and the choosers read the system again when the second does.
+const TIMER_UNBUSY: usize = 4;
+const TIMER_REFRESH: usize = 5;
+const BUSY_MS: u32 = 1800;
+const REFRESH_MS: u32 = 3000;
 const PLAY_MS: u32 = 700;
 pub const SELFTEST_MS: u32 = 400;
 
@@ -59,9 +73,20 @@ pub struct App {
 	/// The steps of a `/play` script and how many have run.
 	play: Vec<PlayStep>,
 	played: usize,
-	/// Where the language list, its button and its note sit on the page on show, when it has them, and how many children come before the actions.
-	picker: Option<window::PickerBoxes>,
-	lead: usize,
+	/// The "Show this at startup" box of the page on show.
+	check: Handle,
+	/// The Dark and Light pair is on Light: the pictures and values of the choosers are their light ones.
+	light: bool,
+	/// For each choice of the page on show: its picture and its light picture, or null when the file is not there.
+	images: Vec<(Handle, Handle)>,
+	/// For each chooser of the page on show: what the system says is chosen now, as read or as just applied.
+	current: Vec<Option<String>>,
+	/// A choice was just applied; more clicks wait.
+	busy: bool,
+	/// A text file is on show in place of the page's body and buttons: its text and its path.
+	viewing: Option<(String, String)>,
+	/// The read-only text of that file.
+	view_edit: Handle,
 	/// The art of the left band at this DPI, as 0x00RRGGBB.
 	band: Vec<u32>,
 	/// True while a `/play` script has steps left: Esc and the window's own close are then ignored, so a key meant for a settings window
@@ -240,8 +265,13 @@ pub fn new_app(sets: Vec<Pages>, lang: usize, folder: Option<String>, switches: 
 		play: Vec::new(),
 		played: 0,
 		band: Vec::new(),
-		picker: None,
-		lead: 0,
+		check: sys::NULL,
+		light: false,
+		images: Vec::new(),
+		current: Vec::new(),
+		busy: false,
+		viewing: None,
+		view_edit: sys::NULL,
 		playing: false,
 	})
 }
@@ -300,12 +330,78 @@ fn body_rect(app: &App) -> sys::Rect {
 	}
 }
 
+/// The words of a message, with its placeholders filled in.
+fn say(app: &App, key: &str, values: &[(&str, &str)]) -> String {
+	window::fill(app.pages.messages.get(key), values)
+}
+
+/// Frees the pictures of the page that was on show.
+fn free_images(app: &mut App) {
+	for (dark, light) in app.images.drain(..) {
+		for bitmap in [dark, light] {
+			if !bitmap.is_null() {
+				// SAFETY: a bitmap this program loaded and no control uses any more.
+				unsafe { sys::DeleteObject(bitmap) };
+			}
+		}
+	}
+}
+
+/// Loads a BMP from the program's `images` folder; null when there is none, and the choice then shows its words.
+fn load_image(name: Option<&String>) -> Handle {
+	let (Some(name), Some(folder)) = (name, startup::program_folder()) else {
+		return sys::NULL;
+	};
+	let path = utf16z(&alloc::format!("{folder}\\images\\{name}"));
+	// SAFETY: a NUL-terminated path; the bitmap is ours to delete.
+	unsafe { sys::LoadImageW(sys::NULL, path.as_ptr(), sys::IMAGE_BITMAP, 0, 0, sys::LR_LOADFROMFILE) }
+}
+
+/// The index of the choice of a chooser that the system's current value names, if any (either mode's value, or the alternative name).
+fn active_choice(app: &App, chooser: usize) -> Option<usize> {
+	let page = &app.pages.pages[app.index];
+	let current = app.current.get(chooser)?.as_deref()?;
+	let id = &page.choosers[chooser].id;
+	page.choices.iter().position(|choice| {
+		choice.chooser == *id
+			&& [Some(&choice.value), choice.value_light.as_ref(), choice.value_alt.as_ref()]
+				.into_iter()
+				.flatten()
+				.any(|value| value.eq_ignore_ascii_case(current))
+	})
+}
+
+/// Reads what the system says is chosen now for each chooser of the page, and whether it is a light value.
+fn read_current(app: &mut App) {
+	let page = &app.pages.pages[app.index];
+	let current: Vec<Option<String>> = page
+		.choosers
+		.iter()
+		.map(|chooser| chooser.current.as_deref().and_then(apply::current))
+		.collect();
+	app.current = current;
+	for chooser in 0..app.pages.pages[app.index].choosers.len() {
+		if let Some(index) = active_choice(app, chooser) {
+			let choice = &app.pages.pages[app.index].choices[index];
+			let value = app.current[chooser].as_deref().unwrap_or("");
+			if choice
+				.value_light
+				.as_deref()
+				.is_some_and(|light| light.eq_ignore_ascii_case(value))
+			{
+				app.light = true;
+			}
+		}
+	}
+}
+
 /// Shows a page: its title, and a fresh set of children in Tab order.
 fn show_page(app: &mut App, window: Handle, index: usize) {
 	app.index = index;
 	let page = &app.pages.pages[index];
+	let viewing = app.viewing.is_some();
 	let body = utf16(&window::body_text(&page.body));
-	let bottom = body_bottom(app, window, &body);
+	let bottom = if viewing { 0 } else { body_bottom(app, window, &body) };
 	// SAFETY: destroys only windows this program made.
 	unsafe {
 		for handle in app.children.drain(..) {
@@ -314,31 +410,146 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		let title = utf16z(&window::window_title(&app.pages, index));
 		sys::SetWindowTextW(window, title.as_ptr());
 	}
+	free_images(app);
 	let page = &app.pages.pages[index];
 	let visible: Vec<usize> = (0..page.actions.len())
-		.filter(|&i| actions::shown(&page.actions[i]))
+		.filter(|&i| actions::shown(&page.actions[i]) && !viewing)
 		.collect();
 	let body_bottom_96 = (bottom * 96 + app.dpi / 2) / app.dpi;
-	let picker = page.language_picker && app.sets.len() > 1;
-	let mut grid = Vec::new();
-	app.picker = None;
-	app.lead = 0;
-	if picker {
-		let boxes = window::picker_boxes(body_bottom_96);
-		app.picker = Some(boxes);
-		if !visible.is_empty() {
-			grid.push(boxes.button);
-		}
-		grid.extend(window::action_grid(
-			visible.len().saturating_sub(1),
-			boxes.below - window::MARGIN,
-		));
-	} else {
-		grid = window::action_grid(visible.len(), body_bottom_96);
-	}
-	let labels: Vec<String> = visible.iter().map(|&i| page.actions[i].label.clone()).collect();
+	let language_list = page.language_picker && app.sets.len() > 1 && !viewing;
+	let mut first_stop = None;
 	let total = app.pages.pages.len();
-	if let Some(boxes) = app.picker {
+	if !viewing {
+		read_current(app);
+	}
+	let page = app.pages.pages[index].clone();
+	// The choosers, stacked under the body: a label, the Dark and Light pair, and a row of pictures.
+	let mut below = body_bottom_96 + 4;
+	for chooser in page.choosers.iter().filter(|_| !viewing) {
+		let own: Vec<usize> = (0..page.choices.len())
+			.filter(|&i| page.choices[i].chooser == chooser.id)
+			.collect();
+		let boxes = window::chooser_layout(below + 8, own.len());
+		let label = child(app, window, "STATIC", &chooser.label, 0, boxes.label, ID_CHOOSER_LABEL);
+		app.children.push(label);
+		if chooser.modes {
+			let dark_text = say(app, "mode_dark", &[]);
+			let light_text = say(app, "mode_light", &[]);
+			let style = sys::BS_AUTORADIOBUTTON | sys::BS_PUSHLIKE | sys::WS_TABSTOP;
+			let dark = child(
+				app,
+				window,
+				"BUTTON",
+				&dark_text,
+				style | sys::WS_GROUP,
+				boxes.dark,
+				ID_MODE_DARK,
+			);
+			let light = child(app, window, "BUTTON", &light_text, style, boxes.light, ID_MODE_LIGHT);
+			// SAFETY: the buttons were just made.
+			unsafe { sys::SendMessageW(if app.light { light } else { dark }, sys::BM_SETCHECK, sys::BST_CHECKED, 0) };
+			app.children.extend([dark, light]);
+		}
+		for (slot, &choice) in own.iter().enumerate() {
+			let item = &page.choices[choice];
+			let handle = child(
+				app,
+				window,
+				"BUTTON",
+				&item.label,
+				sys::BS_OWNERDRAW | sys::WS_TABSTOP | if slot == 0 && !chooser.modes { sys::WS_GROUP } else { 0 },
+				boxes.items[slot],
+				ID_CHOICE + choice,
+			);
+			app.children.push(handle);
+		}
+		below = boxes.below;
+	}
+	app.images = page
+		.choices
+		.iter()
+		.map(|choice| (load_image(choice.image.as_ref()), load_image(choice.image_light.as_ref())))
+		.collect();
+	let grid = window::action_grid(visible.len(), below + if page.choosers.is_empty() { 0 } else { 2 });
+	for (slot, &action) in visible.iter().enumerate() {
+		let style = if slot == 0 && page.choosers.is_empty() {
+			sys::WS_TABSTOP | sys::WS_GROUP
+		} else {
+			sys::WS_TABSTOP
+		};
+		let handle = child(
+			app,
+			window,
+			"BUTTON",
+			&page.actions[action].label,
+			style | sys::BS_PUSHBUTTON,
+			grid[slot],
+			ID_ACTION + slot,
+		);
+		app.children.push(handle);
+	}
+	if viewing {
+		let (text, _) = app.viewing.clone().unwrap_or_default();
+		let area = Box2 {
+			x: window::BAND_WIDTH + window::MARGIN,
+			y: window::BODY_TOP,
+			width: window::CLIENT_WIDTH - window::MARGIN - (window::BAND_WIDTH + window::MARGIN),
+			height: 268,
+		};
+		let edit = child(
+			app,
+			window,
+			"EDIT",
+			"",
+			sys::WS_TABSTOP | sys::WS_BORDER | sys::WS_VSCROLL | sys::ES_MULTILINE | sys::ES_READONLY | sys::ES_AUTOVSCROLL,
+			area,
+			ID_VIEW_EDIT,
+		);
+		let units = utf16z(&text);
+		// SAFETY: the edit was just made; the text is copied.
+		unsafe {
+			sys::SendMessageW(edit, sys::EM_SETLIMITTEXT, 0x7FFF_FFFE, 0);
+			sys::SetWindowTextW(edit, units.as_ptr());
+		}
+		let row = window::BODY_TOP + 268 + 8;
+		let notepad_text = say(app, "view_notepad", &[]);
+		let back_text = say(app, "view_back", &[]);
+		let notepad = child(
+			app,
+			window,
+			"BUTTON",
+			&notepad_text,
+			sys::WS_TABSTOP | sys::BS_PUSHBUTTON,
+			Box2 {
+				x: area.x,
+				y: row,
+				width: window::ACTION_WIDTH,
+				height: window::ACTION_HEIGHT,
+			},
+			ID_VIEW_NOTEPAD,
+		);
+		let back = child(
+			app,
+			window,
+			"BUTTON",
+			&back_text,
+			sys::WS_TABSTOP | sys::BS_PUSHBUTTON,
+			Box2 {
+				x: area.x + window::ACTION_WIDTH + window::ACTION_GAP,
+				y: row,
+				width: window::ACTION_WIDTH,
+				height: window::ACTION_HEIGHT,
+			},
+			ID_VIEW_BACK,
+		);
+		app.children.extend([edit, notepad, back]);
+		app.view_edit = edit;
+		first_stop = Some(edit);
+	}
+	app.shown = visible;
+	// The tour's language list: a small label and the list in a strip above the bar's rule, after the page's own controls in Tab order.
+	if language_list {
+		let boxes = window::language_strip();
 		let label = String::from(app.pages.welcome.language_label_text());
 		let label_window = child(app, window, "STATIC", &label, 0, boxes.label, ID_LANG_LABEL);
 		let list = child(
@@ -363,24 +574,6 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		// SAFETY: the list was just made.
 		unsafe { sys::SendMessageW(list, sys::CB_SETCURSEL, app.lang, 0) };
 		app.children.extend([label_window, list]);
-		app.lead = 2;
-	}
-	for (slot, label) in labels.iter().enumerate() {
-		let first = if slot == 0 && app.lead == 0 {
-			sys::WS_TABSTOP | sys::WS_GROUP
-		} else {
-			sys::WS_TABSTOP
-		};
-		let handle = child(
-			app,
-			window,
-			"BUTTON",
-			label,
-			first | sys::BS_PUSHBUTTON,
-			grid[slot],
-			ID_ACTION + slot,
-		);
-		app.children.push(handle);
 	}
 	let (startup_text, back_text, next_text, close_text) = (
 		String::from(app.pages.welcome.startup_text()),
@@ -426,7 +619,7 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		ID_CLOSE,
 	);
 	app.children.extend([check, back, next, close]);
-	app.shown = visible;
+	app.check = check;
 	// SAFETY: the handles were just made.
 	unsafe {
 		sys::SendMessageW(
@@ -437,7 +630,7 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		);
 		sys::EnableWindow(back, i32::from(index > 0));
 		sys::EnableWindow(next, i32::from(index + 1 < total));
-		sys::SetFocus(if index + 1 < total { next } else { close });
+		sys::SetFocus(first_stop.unwrap_or(if index + 1 < total { next } else { close }));
 		sys::InvalidateRect(window, core::ptr::null(), 1);
 	}
 }
@@ -450,7 +643,8 @@ fn go(window: Handle, to: usize) {
 	// SAFETY: the pointer is the live state of this window.
 	let app = unsafe { &mut *app };
 	let to = to.min(app.pages.pages.len() - 1);
-	if to != app.index {
+	if to != app.index || app.viewing.is_some() {
+		app.viewing = None;
 		show_page(app, window, to);
 	}
 }
@@ -593,35 +787,16 @@ fn paint(app: &App, window: Handle) {
 			sys::DT_SINGLELINE | sys::DT_VCENTER | sys::DT_NOPREFIX,
 		);
 		sys::SelectObject(dc, app.body_font);
-		let body = utf16(&window::body_text(&page.body));
-		let mut rect = body_rect(app);
-		sys::DrawTextW(
-			dc,
-			body.as_ptr(),
-			body.len() as i32,
-			&mut rect,
-			sys::DT_WORDBREAK | sys::DT_NOPREFIX,
-		);
-		// The note under the language list.
-		if let Some(boxes) = app.picker {
-			let note = utf16(app.pages.welcome.language_note_text());
-			if !note.is_empty() {
-				sys::SetTextColor(dc, if contrast { system(sys::COLOR_BTNTEXT) } else { 0x0060_6060 });
-				let mut rect = sys::Rect {
-					left: px(app, boxes.note.x),
-					top: px(app, boxes.note.y),
-					right: px(app, boxes.note.x + boxes.note.width),
-					bottom: px(app, boxes.note.y + boxes.note.height),
-				};
-				sys::DrawTextW(
-					dc,
-					note.as_ptr(),
-					note.len() as i32,
-					&mut rect,
-					sys::DT_WORDBREAK | sys::DT_NOPREFIX,
-				);
-				sys::SetTextColor(dc, system(sys::COLOR_BTNTEXT));
-			}
+		if app.viewing.is_none() {
+			let body = utf16(&window::body_text(&page.body));
+			let mut rect = body_rect(app);
+			sys::DrawTextW(
+				dc,
+				body.as_ptr(),
+				body.len() as i32,
+				&mut rect,
+				sys::DT_WORDBREAK | sys::DT_NOPREFIX,
+			);
 		}
 		// The bar's rule.
 		let rule = sys::Rect {
@@ -649,33 +824,271 @@ fn command(window: Handle, app: &mut App, id: usize) {
 		ID_NEXT => go(window, window::next_page(app.index, app.pages.pages.len())),
 		ID_CLOSE | 2 => close(window),
 		ID_CHECK => {
-			let Some(&check) = app.children.get(app.lead + app.shown.len()) else {
-				return;
-			};
+			let check = app.check;
 			// SAFETY: the checkbox is a child of this window.
 			let on = unsafe { sys::SendMessageW(check, sys::BM_GETCHECK, 0, 0) } as usize == sys::BST_CHECKED;
 			if !startup::set_run_value(on) {
 				// SAFETY: as above.
 				unsafe { sys::SendMessageW(check, sys::BM_SETCHECK, if on { 0 } else { sys::BST_CHECKED }, 0) };
-				message(
-					window,
-					"The startup setting could not be saved.",
-					&window_caption(app),
-					sys::MB_OK | sys::MB_ICONERROR,
-				);
+				let text = say(app, "startup_not_saved", &[]);
+				message(window, &text, &window_caption(app), sys::MB_OK | sys::MB_ICONERROR);
 			}
 		}
+		ID_MODE_DARK | ID_MODE_LIGHT => {
+			app.light = id == ID_MODE_LIGHT;
+			// SAFETY: asks for a repaint of the pictures.
+			unsafe { sys::InvalidateRect(window, core::ptr::null(), 0) };
+			redraw_choices(app);
+		}
+		ID_VIEW_BACK => leave_view(window, app),
+		ID_VIEW_NOTEPAD => {
+			if let Some((_, path)) = app.viewing.clone() {
+				run_notepad(window, app, &path);
+			}
+		}
+		_ if id >= ID_CHOICE && id - ID_CHOICE < app.pages.pages[app.index].choices.len() => choose(window, app, id - ID_CHOICE),
 		_ if id >= ID_ACTION && id - ID_ACTION < app.shown.len() => {
 			let action = app.pages.pages[app.index].actions[app.shown[id - ID_ACTION]].clone();
+			if let Some(path) = &action.view {
+				open_view(window, app, &crate::util::expand(path));
+				return;
+			}
 			actions::run(
 				window,
 				&action,
 				app.folder.as_deref(),
 				app.pages.welcome.allow_external_run,
 				&window_caption(app),
+				&app.pages.messages,
 			);
 		}
 		_ => {}
+	}
+}
+
+/// Repaints every choice button (the pictures change with the mode and the marked one with what was chosen).
+fn redraw_choices(app: &App) {
+	for &handle in &app.children {
+		// SAFETY: our own children; a repaint only.
+		unsafe { sys::InvalidateRect(handle, core::ptr::null(), 0) };
+	}
+}
+
+/// Carries out the n-th choice of the page: one at a time (clicks while one is applying are ignored), by the chooser's command or by
+/// switching the pointer scheme, and marks it at once; the system is read again a few seconds later.
+fn choose(window: Handle, app: &mut App, n: usize) {
+	if app.busy {
+		return;
+	}
+	let page = app.pages.pages[app.index].clone();
+	let choice = &page.choices[n];
+	let Some(number) = page.choosers.iter().position(|chooser| chooser.id == choice.chooser) else {
+		return;
+	};
+	let chooser = &page.choosers[number];
+	let value = match (&choice.value_light, app.light && chooser.modes) {
+		(Some(light), true) => light.clone(),
+		_ => choice.value.clone(),
+	};
+	app.busy = true;
+	// SAFETY: this window's own timers.
+	unsafe {
+		sys::SetTimer(window, TIMER_UNBUSY, BUSY_MS, core::ptr::null());
+		sys::SetTimer(window, TIMER_REFRESH, REFRESH_MS, core::ptr::null());
+	}
+	let done = match chooser.apply {
+		Apply::Cursors => {
+			let mut names: Vec<&str> = alloc::vec![value.as_str()];
+			if let Some(alt) = &choice.value_alt {
+				names.push(alt);
+			}
+			if apply::cursor_scheme(&names) {
+				true
+			} else {
+				let text = say(app, "not_applied", &[("label", &choice.label)]);
+				message(window, &text, &window_caption(app), sys::MB_OK | sys::MB_ICONERROR);
+				false
+			}
+		}
+		Apply::Command => {
+			let action = Action {
+				id: choice.id.clone(),
+				label: choice.label.clone(),
+				icon: None,
+				run: chooser.run.clone(),
+				args: chooser.args.replace("{value}", &value),
+				when: None,
+				view: None,
+				line: choice.line,
+			};
+			actions::run(
+				window,
+				&action,
+				app.folder.as_deref(),
+				app.pages.welcome.allow_external_run,
+				&window_caption(app),
+				&app.pages.messages,
+			);
+			true
+		}
+	};
+	if done && let Some(slot) = app.current.get_mut(number) {
+		*slot = Some(value);
+	}
+	redraw_choices(app);
+}
+
+/// Shows a text file in the window; if it will not read, Notepad is asked to open it instead.
+fn open_view(window: Handle, app: &mut App, path: &str) {
+	match crate::util::read_text(path) {
+		Some(text) => {
+			app.viewing = Some((text, String::from(path)));
+			let index = app.index;
+			show_page(app, window, index);
+		}
+		None => run_notepad(window, app, path),
+	}
+}
+
+fn leave_view(window: Handle, app: &mut App) {
+	if app.viewing.take().is_some() {
+		let index = app.index;
+		show_page(app, window, index);
+	}
+}
+
+fn run_notepad(window: Handle, app: &App, path: &str) {
+	let action = Action {
+		id: String::from("notepad"),
+		label: String::from(path),
+		icon: None,
+		run: String::from("notepad.exe"),
+		args: String::from(path),
+		when: None,
+		view: None,
+		line: 0,
+	};
+	actions::run(
+		window,
+		&action,
+		app.folder.as_deref(),
+		app.pages.welcome.allow_external_run,
+		&window_caption(app),
+		&app.pages.messages,
+	);
+}
+
+/// Draws one choice: its picture (or its words when the file is missing) with its caption under it, the marked one framed, the focused
+/// one with the focus rectangle.
+fn draw_choice(app: &App, item: &sys::DrawItem) {
+	let index = item.control_id as usize - ID_CHOICE;
+	let page = &app.pages.pages[app.index];
+	let Some(choice) = page.choices.get(index) else {
+		return;
+	};
+	let dc = item.dc;
+	let rect = item.rect;
+	let width = rect.right - rect.left;
+	let picture_height = width * 163 / 180;
+	let contrast = app.switches.contrast || high_contrast();
+	// SAFETY: the dc is the one the button was asked to draw on; the bitmaps are ours; every object selected is put back.
+	unsafe {
+		sys::FillRect(dc, &rect, sys::GetSysColorBrush(sys::COLOR_BTNFACE as i32));
+		let area = sys::Rect {
+			left: rect.left,
+			top: rect.top,
+			right: rect.right,
+			bottom: rect.top + picture_height,
+		};
+		let pair = app.images.get(index).copied().unwrap_or((sys::NULL, sys::NULL));
+		let bitmap = if app.light && !pair.1.is_null() { pair.1 } else { pair.0 };
+		let old_font = sys::SelectObject(dc, app.body_font);
+		sys::SetBkMode(dc, sys::TRANSPARENT);
+		sys::SetTextColor(dc, system(sys::COLOR_BTNTEXT));
+		if bitmap.is_null() {
+			sys::FillRect(dc, &area, sys::GetSysColorBrush(sys::COLOR_WINDOW as i32));
+			sys::FrameRect(dc, &area, sys::GetSysColorBrush(sys::COLOR_3DSHADOW as i32));
+			let mut text_area = area;
+			let label = utf16(&choice.label);
+			sys::DrawTextW(
+				dc,
+				label.as_ptr(),
+				label.len() as i32,
+				&mut text_area,
+				sys::DT_SINGLELINE | sys::DT_VCENTER | sys::DT_CENTER | sys::DT_NOPREFIX,
+			);
+		} else {
+			let source = sys::CreateCompatibleDC(dc);
+			let old = sys::SelectObject(source, bitmap);
+			let mut header: sys::BitmapHeader = core::mem::zeroed();
+			sys::GetObjectW(
+				bitmap,
+				core::mem::size_of::<sys::BitmapHeader>() as i32,
+				(&raw mut header).cast(),
+			);
+			sys::SetStretchBltMode(dc, sys::HALFTONE);
+			sys::StretchBlt(
+				dc,
+				area.left,
+				area.top,
+				width,
+				picture_height,
+				source,
+				0,
+				0,
+				header.width,
+				header.height,
+				sys::SRCCOPY,
+			);
+			sys::SelectObject(source, old);
+			sys::DeleteDC(source);
+		}
+		// the marked choice: a frame of two pixels around the picture
+		let chooser = page.choosers.iter().position(|c| c.id == choice.chooser).unwrap_or(0);
+		if active_choice(app, chooser) == Some(index) {
+			let brush = if contrast {
+				sys::GetSysColorBrush(sys::COLOR_HIGHLIGHT as i32)
+			} else {
+				sys::CreateSolidBrush(colour(GOLD))
+			};
+			let mut frame = area;
+			for _ in 0..2 {
+				sys::FrameRect(dc, &frame, brush);
+				frame = sys::Rect {
+					left: frame.left + 1,
+					top: frame.top + 1,
+					right: frame.right - 1,
+					bottom: frame.bottom - 1,
+				};
+			}
+			if !contrast {
+				sys::DeleteObject(brush);
+			}
+		}
+		let mut caption = sys::Rect {
+			left: rect.left,
+			top: area.bottom + 1,
+			right: rect.right,
+			bottom: rect.bottom,
+		};
+		let label = utf16(&choice.label);
+		sys::DrawTextW(
+			dc,
+			label.as_ptr(),
+			label.len() as i32,
+			&mut caption,
+			sys::DT_SINGLELINE | sys::DT_CENTER | sys::DT_NOPREFIX,
+		);
+		sys::SelectObject(dc, old_font);
+		if item.state & sys::ODS_FOCUS != 0 {
+			let focus = sys::Rect {
+				left: rect.left,
+				top: rect.top,
+				right: rect.right,
+				bottom: rect.bottom,
+			};
+			sys::DrawFocusRect(dc, &focus);
+		}
 	}
 }
 
@@ -734,6 +1147,14 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 			}
 			0
 		}
+		sys::WM_DRAWITEM => {
+			let app = app_of(window);
+			if !app.is_null() {
+				// SAFETY: for WM_DRAWITEM, lparam points to a DRAWITEMSTRUCT; the state is this window's own.
+				draw_choice(unsafe { &*app }, unsafe { &*(lparam as *const sys::DrawItem) });
+			}
+			1
+		}
 		sys::WM_SYSCOLORCHANGE | sys::WM_SETTINGCHANGE => {
 			// SAFETY: asks for a repaint of our own window, so a scheme change shows at once.
 			unsafe { sys::InvalidateRect(window, core::ptr::null(), 1) };
@@ -771,7 +1192,24 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 			}
 			// SAFETY: the live state of this window.
 			let app = unsafe { &mut *app };
-			if wparam == TIMER_SELFTEST {
+			if wparam == TIMER_UNBUSY {
+				app.busy = false;
+				// SAFETY: stops this window's own timer.
+				unsafe { sys::KillTimer(window, TIMER_UNBUSY) };
+			} else if wparam == TIMER_REFRESH {
+				// SAFETY: stops this window's own timer.
+				unsafe { sys::KillTimer(window, TIMER_REFRESH) };
+				// what the system says now, where it says anything; what was just applied stays marked otherwise
+				let page = &app.pages.pages[app.index];
+				for (number, chooser) in page.choosers.iter().enumerate() {
+					if let Some(read) = chooser.current.as_deref().and_then(apply::current)
+						&& let Some(slot) = app.current.get_mut(number)
+					{
+						*slot = Some(read);
+					}
+				}
+				redraw_choices(app);
+			} else if wparam == TIMER_SELFTEST {
 				close(window);
 			} else if wparam == TIMER_PLAY {
 				match app.play.get(app.played).copied() {
@@ -789,11 +1227,12 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 							PlayStep::Back => command(window, app, ID_BACK),
 							PlayStep::Action(n) => command(window, app, ID_ACTION + n),
 							PlayStep::Check => {
-								if let Some(&check) = app.children.get(app.lead + app.shown.len()) {
-									// SAFETY: the checkbox is a child of this window; BM_CLICK toggles it and sends the command.
-									unsafe { sys::SendMessageW(check, sys::BM_CLICK, 0, 0) };
-								}
+								// SAFETY: the checkbox is a child of this window; BM_CLICK toggles it and sends the command.
+								unsafe { sys::SendMessageW(app.check, sys::BM_CLICK, 0, 0) };
 							}
+							PlayStep::Choose(n) => command(window, app, ID_CHOICE + n),
+							PlayStep::Mode(light) => command(window, app, if light { ID_MODE_LIGHT } else { ID_MODE_DARK }),
+							PlayStep::Escape => leave_view(window, app),
 							PlayStep::Close => {}
 						}
 					}
@@ -841,7 +1280,25 @@ pub fn run_loop(window: Handle) {
 			if message_record.message == sys::WM_KEYDOWN {
 				let app = app_of(window);
 				if !app.is_null() {
+					let viewing = (*app).viewing.is_some();
 					match message_record.wparam {
+						// in a shown file the keys belong to its scrolling text: Page Up and Down, Home, End and the arrows
+						// the shown file scrolls by page, to the top and to the bottom on these keys, whatever has the focus; the edit's own
+						// handling of them differs between systems, so the program sends the scroll itself
+						sys::VK_NEXT | sys::VK_PRIOR | sys::VK_HOME | sys::VK_END if viewing => {
+							let how = match message_record.wparam {
+								sys::VK_NEXT => sys::SB_PAGEDOWN,
+								sys::VK_PRIOR => sys::SB_PAGEUP,
+								sys::VK_HOME => sys::SB_TOP,
+								_ => sys::SB_BOTTOM,
+							};
+							sys::SendMessageW((*app).view_edit, sys::WM_VSCROLL, how, 0);
+							continue;
+						}
+						sys::VK_ESCAPE if viewing && !(*app).playing => {
+							leave_view(window, &mut *app);
+							continue;
+						}
 						sys::VK_NEXT => {
 							go(window, window::next_page((*app).index, (*app).pages.pages.len()));
 							continue;
@@ -859,8 +1316,8 @@ pub fn run_loop(window: Handle) {
 						sys::VK_F1 => {
 							message(
 								window,
-								"Tab and Shift+Tab move between the buttons.\nEnter presses the button that has the focus.\nAlt+N and Alt+B go to the next and the previous page; so do Page Down and Page Up.\nEsc closes the tour.",
-								&window_caption(&*app),
+								(*app).pages.messages.get("keys_help"),
+								(*app).pages.messages.get("keys_caption"),
 								sys::MB_OK | sys::MB_ICONINFORMATION,
 							);
 							continue;

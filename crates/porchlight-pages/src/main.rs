@@ -34,7 +34,7 @@ impl Environment for Host {
 	}
 
 	fn file_beside_pages(&self, name: &str) -> bool {
-		self.folder.join(name).is_file()
+		self.folder.join(name.replace('\\', "/")).is_file()
 	}
 
 	fn run_roots(&self) -> Vec<String> {

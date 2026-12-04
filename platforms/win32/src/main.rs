@@ -17,6 +17,7 @@
 extern crate alloc;
 
 mod actions;
+mod apply;
 mod rt;
 #[cfg(target_arch = "x86")]
 mod rt_x86;

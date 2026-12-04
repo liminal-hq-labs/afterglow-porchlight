@@ -26,7 +26,14 @@ trap 'rm -rf "$prefix"' EXIT
 export WINEPREFIX="$prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
 # shellcheck disable=SC2016  # the inner script is expanded by the shell xvfb-run starts
 xvfb-run -a -s "-screen 0 1024x768x24" bash -c '
-	exe="$1"; out="$2"; interval="$3"; language="$4"
+	exe="$1"; out="$2"; interval="$3"; language="$4"; images="$5"; docs="$6"
+	# the program runs from a folder named Afterglow\Porchlight, so it finds its pictures beside it, and the disc documents sit in the Windows folder
+	wine wineboot -u >/dev/null 2>&1 || true
+	mkdir -p "$WINEPREFIX/drive_c/Afterglow/Porchlight"
+	cp "$exe" "$WINEPREFIX/drive_c/Afterglow/Porchlight/AGPORCH.EXE"
+	[ -d "$images" ] && cp -r "$images" "$WINEPREFIX/drive_c/Afterglow/Porchlight/images"
+	[ -d "$docs" ] && cp "$docs"/*.txt "$WINEPREFIX/drive_c/windows/" 2>/dev/null || true
+	exe="C:\\Afterglow\\Porchlight\\AGPORCH.EXE"
 	if [ -n "$language" ]; then wine reg add "HKCU\\Software\\Liminal HQ\\Afterglow Porchlight" /v Language /t REG_SZ /d "$language" /f /reg:32 >/dev/null 2>&1; fi
 	wine explorer /desktop=porchlight,1024x768 "$exe" /autoplay "$interval" >/dev/null 2>&1 &
 	pid=$!
@@ -40,7 +47,7 @@ xvfb-run -a -s "-screen 0 1024x768x24" bash -c '
 		sleep 0.3
 	done
 	wait "$pid" || true
-' bash "$exe" "$out" "$interval" "$language"
+' bash "$exe" "$out" "$interval" "$language" "${PORCHLIGHT_IMAGES:-$root/pages/afterglow/images}" "${PORCHLIGHT_DOCS:-}"
 count=0
 for frame in "$out"/raw-*.png; do
 	[ -f "$frame" ] || continue
