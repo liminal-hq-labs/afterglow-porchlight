@@ -34,7 +34,7 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 
 **Start.** At start the program reads the tour: `pages*.toml` in the program's own folder, `%ProgramFiles%\Afterglow\Porchlight\` (WLC-43; the folder it runs from counts when it is named that way, so a localised Program Files works), else the pages embedded in the program (WLC-7). A file that does not read is ignored and the embedded pages show. With `/startup` it first exits silently when the machine switch `Autostart` is `0`, when `HKLM\SYSTEM\CurrentControlSet\Control\MiniNT` exists (the live disc), or in safe mode; started from the Start menu it always shows. A second start brings the first window forward (WLC-9).
 
-**Window.** One fixed-size window, client area 640 × 440 at 96 DPI, scaled at 120 DPI, centred on the screen. A left band with placeholder art, "Step n of N" and a square for each page; the page title in Trebuchet MS 14 pt bold; the body in Tahoma 8 pt, with lines that start with a dash as bullets; up to six action buttons in two columns; and a bar with "Show this at startup", Back, Next and Close. Everything works by keyboard: Tab and Shift+Tab (the actions, the box, Back, Next, Close), Enter, Alt+B, Alt+N, Alt+C and Alt+S, Page Down and Page Up between pages, Esc to close, F1 for the keys. The window title is the tour's `title`, a dash and the page title (just the title on the first page, whose title is the same).
+**Window.** One fixed-size window, client area 640 × 440 at 96 DPI, scaled at 120 DPI, centred on the screen. A left band with placeholder art, "Step n of N" and a square for each page; the page title in Trebuchet MS 14 pt bold; the body in Tahoma 8 pt, with lines that start with a dash as bullets; up to six action buttons in two columns; and a bar with "Show this at startup", Back, Next and Close. Everything works by keyboard. Tab order (WLC-27): on page 1 the language list, then "Windows language…" (the page's first action), then the other actions in reading order, then "Show this at startup", Back, Next and Close; a disabled Back is skipped, and Shift+Tab goes the other way round. The first focus is Next, or Close on the last page, whatever the page has. Enter, Alt+B, Alt+N, Alt+C and Alt+S, Page Down and Page Up between pages, Esc to close, F1 for the keys. The window title is the tour's `title`, a dash and the page title (just the title on the first page, whose title is the same).
 
 **Actions.** An action runs a program with arguments through `CreateProcessW`. A bare name is looked up in `%SystemRoot%\system32`; a path must be inside `%SystemRoot%` or the pages file's folder unless the tour says `allow_external_run = true` (a remix's own app folder). `when` hides a row: `exists:PATH`, `not-exists:PATH`, `live` or `installed`, and nothing more. Paths expand environment variables.
 
@@ -46,7 +46,7 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 
 **Art.** The band is the Dusk landscape drawn in code (sky, stars, glow, sun, two hills; WLC-31). The program's icon, 16, 32 and 48 px, is the Afterglow-language icon of `art/` (WLC-32): in the title bar, the taskbar and Explorer, and what the Start menu shortcut's `AGPORCH.EXE,0` picks.
 
-**What is built so far.** The model, the schema, the checker, the paged window with its buttons and keys, the actions, the "Show this at startup" box and the machine, live-disc and safe-mode switches. The images, the animation and high contrast are not built yet; the French file is a draft (see `docs/plan.md`). Everything has run under Wine; ReactOS is recorded in the frames folder of the Afterglow fork's journey notes, not here.
+**What is built so far.** The model, the schema, the checker, the paged window with its buttons and keys, the actions, the "Show this at startup" box and the machine, live-disc and safe-mode switches. High contrast is built (WLC-47). The images, their alt text and the animation are not built yet; the French file is a draft (see `docs/plan.md`). Everything has run under Wine; ReactOS is recorded in the frames folder of the Afterglow fork's journey notes, not here.
 
 ## Interfaces
 
@@ -105,6 +105,6 @@ The program reads its own pages and the registry values above and writes only it
 
 ## Limits
 
-- The whole program at most 192 KiB until the images are in, and 640 KiB after (WLC-19).
+- The whole program at most 160 KiB until the images are in, and 640 KiB after (WLC-19).
 - The program has no writable data section: state lives on the heap and in window data.
-- High contrast follows the plan and is not built yet. At 120 DPI the window is 800 × 550, which does not fit an 800 × 600 screen with its frame; such a screen is at 96.
+- High contrast (WLC-47) draws the band as a window-coloured panel with system-coloured words and dots, and every other word in the system's text colour; it was checked with the `/contrast` switch, not with a real scheme. At 120 DPI the window is 800 × 550, which does not fit an 800 × 600 screen with its frame; such a screen is at 96.

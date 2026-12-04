@@ -211,6 +211,8 @@ pub struct Switches {
 	pub play_ms: Option<u32>,
 	/// `/remember`: a `/play` run saves the page it ends on, as a person's own close does, for tests of the saved settings.
 	pub remember: bool,
+	/// `/contrast`: draw as in high contrast whatever the system says, for frames and tests.
+	pub contrast: bool,
 	/// `/countpages`: exit with the number of pages read, for tests of a remix's pages file.
 	pub count_pages: bool,
 	/// `/countlanguages`: exit with the number of language files read.
@@ -235,6 +237,7 @@ impl Switches {
 				"/selftest" => switches.selftest = true,
 				"/noanim" => switches.no_animation = true,
 				"/remember" => switches.remember = true,
+				"/contrast" => switches.contrast = true,
 				"/countpages" => switches.count_pages = true,
 				"/countlanguages" => switches.count_languages = true,
 				"/playms" => {
@@ -323,4 +326,13 @@ pub fn title_for(welcome_title: &str, page_title: &str) -> String {
 	title.push_str(" \u{2014} ");
 	title.push_str(page_title);
 	title
+}
+
+/// `HCF_HIGHCONTRASTON` in the flags `SPI_GETHIGHCONTRAST` returns.
+pub const HCF_HIGHCONTRASTON: u32 = 1;
+
+/// Whether the system is in a high contrast scheme, from the flags of `HIGHCONTRASTW`. The window then draws no art in the band and no fixed
+/// colours anywhere: the band, the dots and every word use the system's colours, so the scheme's own contrast holds.
+pub fn is_high_contrast(flags: u32) -> bool {
+	flags & HCF_HIGHCONTRASTON != 0
 }

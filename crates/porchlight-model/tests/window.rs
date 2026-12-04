@@ -212,3 +212,18 @@ fn remember_is_a_switch() {
 	assert!(Switches::parse_text("x /play next,close /remember").remember);
 	assert!(!Switches::parse_text("x /play next,close").remember);
 }
+
+#[test]
+fn high_contrast_is_the_flag_in_the_systems_answer() {
+	use porchlight_model::window::is_high_contrast;
+	assert!(is_high_contrast(1));
+	assert!(is_high_contrast(0x81)); // with HCF_AVAILABLE and others set
+	assert!(!is_high_contrast(0));
+	assert!(!is_high_contrast(0x80)); // available but off
+}
+
+#[test]
+fn contrast_is_a_switch() {
+	assert!(Switches::parse_text("x /contrast").contrast);
+	assert!(!Switches::parse_text("x /selftest").contrast);
+}

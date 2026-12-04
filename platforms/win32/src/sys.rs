@@ -33,9 +33,23 @@ pub const BS_AUTOCHECKBOX: u32 = 3;
 pub const CW_USEDEFAULT: i32 = i32::MIN;
 pub const SW_SHOW: i32 = 5;
 pub const IDC_ARROW: usize = 32512;
+pub const COLOR_WINDOW: usize = 5;
+pub const COLOR_WINDOWTEXT: usize = 8;
+pub const COLOR_HIGHLIGHT: usize = 13;
 pub const COLOR_BTNFACE: usize = 15;
 pub const COLOR_3DSHADOW: usize = 16;
+pub const COLOR_GRAYTEXT: usize = 17;
+pub const COLOR_BTNTEXT: usize = 18;
 pub const COLOR_3DHILIGHT: usize = 20;
+pub const SPI_GETHIGHCONTRAST: u32 = 0x0042;
+
+/// `HIGHCONTRASTW`: `flags` has `HCF_HIGHCONTRASTON` (1) when the system is in a high contrast scheme.
+#[repr(C)]
+pub struct HighContrast {
+	pub size: u32,
+	pub flags: u32,
+	pub scheme: *mut u16,
+}
 pub const GWL_USERDATA: i32 = -21;
 pub const SM_CXSCREEN: i32 = 0;
 pub const SM_CYSCREEN: i32 = 1;
@@ -62,6 +76,8 @@ pub const WM_DESTROY: u32 = 0x0002;
 pub const WM_CLOSE: u32 = 0x0010;
 pub const WM_SETFONT: u32 = 0x0030;
 pub const WM_PAINT: u32 = 0x000F;
+pub const WM_SYSCOLORCHANGE: u32 = 0x0015;
+pub const WM_SETTINGCHANGE: u32 = 0x001A;
 pub const WM_ERASEBKGND: u32 = 0x0014;
 pub const WM_COMMAND: u32 = 0x0111;
 pub const WM_TIMER: u32 = 0x0113;
@@ -330,6 +346,8 @@ unsafe extern "system" {
 	pub fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
 	pub fn DrawTextW(dc: Handle, text: *const u16, count: i32, rect: *mut Rect, format: u32) -> i32;
 	pub fn GetSysColorBrush(index: i32) -> Handle;
+	pub fn GetSysColor(index: i32) -> u32;
+	pub fn SystemParametersInfoW(action: u32, param: u32, data: *mut c_void, winini: u32) -> i32;
 	pub fn GetSystemMetrics(index: i32) -> i32;
 	pub fn MessageBoxW(window: Handle, text: *const u16, caption: *const u16, kind: u32) -> i32;
 }
