@@ -76,6 +76,25 @@ wine reg delete 'HKLM\SYSTEM\CurrentControlSet\Control\MiniNT' /f >/dev/null 2>&
 expect "the shipped tour has eight pages" 8 /countpages
 expect "every button of the tour starts its program" 0 /play next,next,action:0,action:1,action:2,next,action:0,next,action:0,action:1,action:2,next,action:0,action:1,next,action:0,action:1,close
 
+# Choosers (WLC-48, WLC-49): a pointer set is written under HKCU\Control Panel\Cursors from the system's own list of schemes, and a colour scheme is
+# a command; both are one choice per click. The system's list is seeded the way hivesft.inf has it (the default's paths are empty).
+schemes='HKLM\Software\Microsoft\Windows\CurrentVersion\Control Panel\Cursors\Schemes'
+wine reg add "$schemes" /v "Afterglow Default" /t REG_EXPAND_SZ /d ",,,,,,,,,,,,,," /f /reg:32 >/dev/null 2>&1
+wine reg add "$schemes" /v "Afterglow Outline" /t REG_EXPAND_SZ /d '%SystemRoot%\Cursors\afterglow-outline-arrow.cur,%SystemRoot%\Cursors\afterglow-outline-help.cur,,,,,,,,,,,,,' /f /reg:32 >/dev/null 2>&1
+cursors() { wine reg query 'HKCU\Control Panel\Cursors' "$@" /reg:32 2>/dev/null | tr -d '\r'; }
+expect "choosing a pointer set runs without an error box" 0 /play next,next,next,next,choose:1,close
+check "the Outline set's name is written as the scheme" grep -q 'REG_SZ    Afterglow Outline' <<<"$(cursors /ve)"
+check "its arrow is the scheme's own path, as an expandable string" grep -q 'REG_EXPAND_SZ    %SystemRoot%.Cursors.afterglow-outline-arrow.cur' <<<"$(cursors /v Arrow)"
+check "the system scheme source is recorded" grep -q '0x2' <<<"$(cursors /v 'Scheme Source')"
+expect "going back to the default" 0 /play next,next,next,next,choose:0,close
+check "the default set's name is written" grep -q 'REG_SZ    Afterglow Default' <<<"$(cursors /ve)"
+if grep -q 'afterglow-outline' <<<"$(cursors /v Arrow)"; then echo "FAIL the default's empty slot replaces the Outline arrow" >&2; failures=$((failures + 1)); else echo "ok   the default's empty slot replaces the Outline arrow"; fi
+expect "choosing a colour scheme, light, runs its command" 0 /play next,next,light,choose:1,dark,close
+mkdir -p "$prefix/drive_c/windows"
+printf 'Line one\r\nLine two\r\n' >"$prefix/drive_c/windows/AFTERGLOW-CHANGES.txt"
+expect "the list of changes opens in the window and Esc comes back" 0 /play next,action:0,escape,next,close
+rm -f "$prefix/drive_c/windows/AFTERGLOW-CHANGES.txt"
+
 # Languages: the program ships English and French; a language is picked by the saved choice, else the system's language, else English.
 expect "the program ships two languages" 2 /countlanguages
 

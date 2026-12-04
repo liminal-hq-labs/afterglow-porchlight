@@ -8,8 +8,8 @@ use alloc::string::String;
 use alloc::vec;
 
 use porchlight_model::lint::run_allowed;
-use porchlight_model::pages::{Action, When};
-use porchlight_model::window::{command_line, program_path};
+use porchlight_model::pages::{Action, Messages, When};
+use porchlight_model::window::{command_line, fill, program_path};
 
 use crate::startup;
 use crate::sys;
@@ -27,7 +27,14 @@ pub fn shown(action: &Action) -> bool {
 }
 
 /// Starts an action's program. On any failure, a message box says which button and why, and nothing else happens.
-pub fn run(window: sys::Handle, action: &Action, pages_folder: Option<&str>, allow_external: bool, caption: &str) {
+pub fn run(
+	window: sys::Handle,
+	action: &Action,
+	pages_folder: Option<&str>,
+	allow_external: bool,
+	caption: &str,
+	messages: &Messages,
+) {
 	let run = expand(&action.run);
 	let mut roots = vec![expand("%SystemRoot%")];
 	if let Some(folder) = pages_folder {
@@ -36,10 +43,7 @@ pub fn run(window: sys::Handle, action: &Action, pages_folder: Option<&str>, all
 	if !run_allowed(&run, &roots, allow_external) {
 		message(
 			window,
-			&format!(
-				"\u{201c}{}\u{201d} is set up to run \u{201c}{run}\u{201d}, which is outside the system folder and the tour's own folder, so it was not started.",
-				action.label
-			),
+			&fill(messages.get("not_allowed"), &[("label", &action.label), ("program", &run)]),
 			caption,
 			sys::MB_OK | sys::MB_ICONERROR,
 		);
@@ -98,9 +102,13 @@ pub fn run(window: sys::Handle, action: &Action, pages_folder: Option<&str>, all
 	if !started {
 		message(
 			window,
-			&format!(
-				"\u{201c}{}\u{201d} could not be opened.\n\n{program}\nWindows error {error}.",
-				action.label
+			&fill(
+				messages.get("not_started"),
+				&[
+					("label", &action.label),
+					("program", &program),
+					("error", &format!("{error}")),
+				],
 			),
 			caption,
 			sys::MB_OK | sys::MB_ICONERROR,

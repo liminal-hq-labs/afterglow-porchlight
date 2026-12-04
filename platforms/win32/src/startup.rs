@@ -86,12 +86,26 @@ impl Key {
 		}
 	}
 
-	/// A string value.
+	/// A string value, of any length (a pointer scheme is a line of 15 paths).
 	fn text(&self, name: &str) -> Option<alloc::string::String> {
 		let name = utf16z(name);
 		let mut kind = 0u32;
-		let mut data = [0u8; 128];
-		let mut size = data.len() as u32;
+		let mut size = 0u32;
+		// SAFETY: a NUL-terminated name; only the size is asked for.
+		let first = unsafe {
+			sys::RegQueryValueExW(
+				self.0,
+				name.as_ptr(),
+				core::ptr::null(),
+				&mut kind,
+				core::ptr::null_mut(),
+				&mut size,
+			)
+		};
+		if first != sys::ERROR_SUCCESS || (kind != sys::REG_SZ && kind != sys::REG_EXPAND_SZ) || size > 16384 {
+			return None;
+		}
+		let mut data = alloc::vec![0u8; size as usize + 2];
 		// SAFETY: a NUL-terminated name and a buffer of the size passed.
 		let status = unsafe {
 			sys::RegQueryValueExW(
@@ -103,7 +117,7 @@ impl Key {
 				&mut size,
 			)
 		};
-		if status != sys::ERROR_SUCCESS || kind != sys::REG_SZ {
+		if status != sys::ERROR_SUCCESS {
 			return None;
 		}
 		let units: alloc::vec::Vec<u16> = data[..size as usize]
@@ -142,6 +156,22 @@ impl Key {
 				name.as_ptr(),
 				0,
 				sys::REG_SZ,
+				value.as_ptr().cast(),
+				(value.len() * 2) as u32,
+			) == sys::ERROR_SUCCESS
+		}
+	}
+
+	fn set_text_kind(&self, name: &str, value: &str, kind: u32) -> bool {
+		let name = utf16z(name);
+		let value = utf16z(value);
+		// SAFETY: NUL-terminated strings; the size counts bytes including the terminator.
+		unsafe {
+			sys::RegSetValueExW(
+				self.0,
+				name.as_ptr(),
+				0,
+				kind,
 				value.as_ptr().cast(),
 				(value.len() * 2) as u32,
 			) == sys::ERROR_SUCCESS
@@ -386,4 +416,36 @@ pub fn language() -> Option<String> {
 
 pub fn save_language(tag: &str) {
 	let _ = settings().set(SettingKey::Language, Value::Text(String::from(tag)));
+}
+
+/// A registry text value by `HKCU\\path|Name` or `HKLM\\path|Name` (an empty name is the key's default), for the choosers' "what is chosen now".
+pub fn registry_spec(spec: &str) -> Option<String> {
+	let (location, name) = spec.split_once('|')?;
+	let (hive, path) = location.split_once('\\')?;
+	let root = match hive {
+		"HKCU" => sys::HKEY_CURRENT_USER,
+		"HKLM" => sys::HKEY_LOCAL_MACHINE,
+		_ => return None,
+	};
+	Key::open(root, path, sys::KEY_QUERY_VALUE)?.text(name)
+}
+
+/// The pointer schemes' list: a scheme's 15 comma-separated cursor paths, from the system's own list (`hivesft.inf`).
+pub fn system_cursor_scheme(name: &str) -> Option<String> {
+	Key::open(
+		sys::HKEY_LOCAL_MACHINE,
+		"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Control Panel\\Cursors\\Schemes",
+		sys::KEY_QUERY_VALUE,
+	)?
+	.text(name)
+}
+
+/// Writes a user pointer value under `HKCU\\Control Panel\\Cursors`: `expand` stores it as `REG_EXPAND_SZ`, as the Mouse applet does.
+pub fn set_user_cursor(name: &str, value: &str, expand: bool) -> bool {
+	Key::create(sys::HKEY_CURRENT_USER, "Control Panel\\Cursors")
+		.is_some_and(|key| key.set_text_kind(name, value, if expand { sys::REG_EXPAND_SZ } else { sys::REG_SZ }))
+}
+
+pub fn set_user_cursor_source(source: u32) -> bool {
+	Key::create(sys::HKEY_CURRENT_USER, "Control Panel\\Cursors").is_some_and(|key| key.set_number("Scheme Source", source))
 }
