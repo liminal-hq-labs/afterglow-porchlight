@@ -1,0 +1,46 @@
+# The Porchlight program for ReactOS: a GUI program with no C runtime, built for a Pentium. Its own workspace, so the build-std flags and
+# the custom target never reach the host build. `crates` is a symlink to `../../crates`, so the model is reached under this workspace's
+# root and the build does not depend on the checkout path.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[workspace]
+resolver = "3"
+members = ["."]
+
+# Keep these equal to the root Cargo.toml's: the model inherits them.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+rust-version = "1.98.0"
+repository = "https://github.com/liminal-hq-labs/afterglow-porchlight"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[package]
+name = "porchlight-win32"
+description = "AGPORCH.EXE: the Afterglow welcome tour for ReactOS, a no-C-runtime Win32 program"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+rust-version = "1.98.0"
+repository = "https://github.com/liminal-hq-labs/afterglow-porchlight"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+porchlight-model = { path = "crates/porchlight-model" }
+
+[[bin]]
+name = "agporch"
+path = "src/main.rs"
+test = false
+bench = false
