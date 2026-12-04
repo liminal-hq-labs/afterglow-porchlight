@@ -6,6 +6,7 @@
 //! ```text
 //! porchlight-pages check FILE... [--json] [--deny-warnings] [--system-root PATH]
 //! porchlight-pages describe FILE
+//! porchlight-pages settings (list | get KEY | set KEY VALUE | reset KEY | path) [--file FILE]
 //! ```
 //!
 //! `check` reads each file the way the program does, then lints it: images beside the file, built-in icons, the programs actions may run
@@ -46,7 +47,7 @@ impl Environment for Host {
 
 fn usage() -> ExitCode {
 	eprintln!(
-		"usage: porchlight-pages check FILE... [--json] [--deny-warnings] [--system-root PATH]\n       porchlight-pages describe FILE"
+		"usage: porchlight-pages check FILE... [--json] [--deny-warnings] [--system-root PATH]\n       porchlight-pages describe FILE\n       porchlight-pages settings (list | get KEY | set KEY VALUE | reset KEY | path) [--file FILE]"
 	);
 	ExitCode::from(2)
 }
@@ -56,6 +57,9 @@ fn main() -> ExitCode {
 	let Some(command) = args.next() else {
 		return usage();
 	};
+	if command == "settings" {
+		return settings(args.collect());
+	}
 	let mut files: Vec<String> = Vec::new();
 	let mut json = false;
 	let mut deny_warnings = false;
@@ -102,6 +106,89 @@ fn main() -> ExitCode {
 					ExitCode::SUCCESS
 				}
 			}
+		},
+		_ => usage(),
+	}
+}
+
+/// `settings list | get KEY | set KEY VALUE | reset KEY | path`, on the settings file of the operating system's standard config folder or `--file FILE`.
+fn settings(mut args: Vec<String>) -> ExitCode {
+	use porchlight_settings::file::{FileBackend, default_path};
+	use porchlight_settings::{Backend, Key};
+
+	let mut file = None;
+	if let Some(at) = args.iter().position(|arg| arg == "--file") {
+		if at + 1 >= args.len() {
+			return usage();
+		}
+		file = Some(std::path::PathBuf::from(args.remove(at + 1)));
+		args.remove(at);
+	}
+	let Some(path) = file.or_else(default_path) else {
+		eprintln!(
+			"porchlight-pages: there is no standard config folder here (no HOME or APPDATA); pass --file FILE"
+		);
+		return ExitCode::from(2);
+	};
+	let words: Vec<&str> = args.iter().map(String::as_str).collect();
+	let fail = |message: String| {
+		eprintln!("porchlight-pages: {message}");
+		ExitCode::from(1)
+	};
+	let mut backend = match FileBackend::open(&path) {
+		Ok(backend) => backend,
+		Err(error) => return fail(format!("{error:?}")),
+	};
+	let known = |name: &str| Key::from_name(name).filter(|key| *key != Key::Version);
+	match words.as_slice() {
+		["path"] => {
+			println!("{}", path.display());
+			ExitCode::SUCCESS
+		}
+		["list"] => {
+			for (name, value) in backend.entries() {
+				println!("{name} = {}", value.display());
+			}
+			ExitCode::SUCCESS
+		}
+		["get", name] => match known(name) {
+			Some(key) => {
+				// the value in the file, or the built-in default marked as such
+				match backend.read(key) {
+					Some(value) => println!("{}", value.display()),
+					None => println!("{}", key.default_value().display()),
+				}
+				ExitCode::SUCCESS
+			}
+			None => fail(format!(
+				"`{name}` is not a setting; the settings are {}",
+				Key::ALL
+					.iter()
+					.filter(|key| **key != Key::Version)
+					.map(|key| key.name())
+					.collect::<Vec<_>>()
+					.join(", ")
+			)),
+		},
+		["set", name, value] => match known(name) {
+			Some(key) if key.scope() == porchlight_settings::Scope::Machine => fail(format!(
+				"`{name}` is a machine setting: it belongs in the registry's HKLM key or a remix's settings.toml, and a person's file does not hold it"
+			)),
+			Some(key) => match key
+				.parse_value(value)
+				.and_then(|value| backend.write(key, Some(value)))
+			{
+				Ok(()) => ExitCode::SUCCESS,
+				Err(error) => fail(format!("`{name}` was not set: {error:?}")),
+			},
+			None => fail(format!("`{name}` is not a setting")),
+		},
+		["reset", name] => match known(name) {
+			Some(key) => match backend.write(key, None) {
+				Ok(()) => ExitCode::SUCCESS,
+				Err(error) => fail(format!("`{name}` was not reset: {error:?}")),
+			},
+			None => fail(format!("`{name}` is not a setting")),
 		},
 		_ => usage(),
 	}
