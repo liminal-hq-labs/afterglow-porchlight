@@ -24,6 +24,7 @@ const ID_NEXT: usize = 102;
 const ID_CLOSE: usize = 103;
 const ID_CHECK: usize = 104;
 const ID_LANG: usize = 105;
+const ID_LANG_LABEL: usize = 106;
 /// Posted to the window when a language is picked, so the list is not destroyed from inside its own notification.
 const WM_LANGUAGE: u32 = sys::WM_APP + 1;
 const ID_ACTION: usize = 200;
@@ -58,6 +59,9 @@ pub struct App {
 	/// The steps of a `/play` script and how many have run.
 	play: Vec<PlayStep>,
 	played: usize,
+	/// Where the language list, its button and its note sit on the page on show, when it has them, and how many children come before the actions.
+	picker: Option<window::PickerBoxes>,
+	lead: usize,
 	/// The art of the left band at this DPI, as 0x00RRGGBB.
 	band: Vec<u32>,
 	/// True while a `/play` script has steps left: Esc and the window's own close are then ignored, so a key meant for a settings window
@@ -218,6 +222,8 @@ pub fn new_app(sets: Vec<Pages>, lang: usize, folder: Option<String>, switches: 
 		play: Vec::new(),
 		played: 0,
 		band: Vec::new(),
+		picker: None,
+		lead: 0,
 		playing: false,
 	})
 }
@@ -294,11 +300,55 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 	let visible: Vec<usize> = (0..page.actions.len())
 		.filter(|&i| actions::shown(&page.actions[i]))
 		.collect();
-	let grid = window::action_grid(visible.len(), (bottom * 96 + app.dpi / 2) / app.dpi);
+	let body_bottom_96 = (bottom * 96 + app.dpi / 2) / app.dpi;
+	let picker = page.language_picker && app.sets.len() > 1;
+	let mut grid = Vec::new();
+	app.picker = None;
+	app.lead = 0;
+	if picker {
+		let boxes = window::picker_boxes(body_bottom_96);
+		app.picker = Some(boxes);
+		if !visible.is_empty() {
+			grid.push(boxes.button);
+		}
+		grid.extend(window::action_grid(
+			visible.len().saturating_sub(1),
+			boxes.below - window::MARGIN,
+		));
+	} else {
+		grid = window::action_grid(visible.len(), body_bottom_96);
+	}
 	let labels: Vec<String> = visible.iter().map(|&i| page.actions[i].label.clone()).collect();
 	let total = app.pages.pages.len();
+	if let Some(boxes) = app.picker {
+		let label = String::from(app.pages.welcome.language_label_text());
+		let label_window = child(app, window, "STATIC", &label, 0, boxes.label, ID_LANG_LABEL);
+		let list = child(
+			app,
+			window,
+			"COMBOBOX",
+			"",
+			sys::WS_TABSTOP | sys::WS_GROUP | sys::WS_VSCROLL | sys::CBS_DROPDOWNLIST,
+			boxes.list,
+			ID_LANG,
+		);
+		let names: Vec<String> = app
+			.sets
+			.iter()
+			.map(|set| set.welcome.language_name.clone().unwrap_or_else(|| String::from("?")))
+			.collect();
+		for name in &names {
+			let name = utf16z(name);
+			// SAFETY: a NUL-terminated string for the list to copy.
+			unsafe { sys::SendMessageW(list, sys::CB_ADDSTRING, 0, name.as_ptr() as isize) };
+		}
+		// SAFETY: the list was just made.
+		unsafe { sys::SendMessageW(list, sys::CB_SETCURSEL, app.lang, 0) };
+		app.children.extend([label_window, list]);
+		app.lead = 2;
+	}
 	for (slot, label) in labels.iter().enumerate() {
-		let first = if slot == 0 {
+		let first = if slot == 0 && app.lead == 0 {
 			sys::WS_TABSTOP | sys::WS_GROUP
 		} else {
 			sys::WS_TABSTOP
@@ -358,35 +408,6 @@ fn show_page(app: &mut App, window: Handle, index: usize) {
 		ID_CLOSE,
 	);
 	app.children.extend([check, back, next, close]);
-	if app.sets.len() > 1 {
-		let names: Vec<String> = app
-			.sets
-			.iter()
-			.map(|set| set.welcome.language_name.clone().unwrap_or_else(|| String::from("?")))
-			.collect();
-		let combo = child(
-			app,
-			window,
-			"COMBOBOX",
-			"",
-			sys::WS_TABSTOP | sys::WS_VSCROLL | sys::CBS_DROPDOWNLIST,
-			Box2 {
-				x: 16,
-				y: 122,
-				width: window::BAND_WIDTH - 32,
-				height: 150,
-			},
-			ID_LANG,
-		);
-		for name in &names {
-			let name = utf16z(name);
-			// SAFETY: a NUL-terminated string for the list to copy.
-			unsafe { sys::SendMessageW(combo, sys::CB_ADDSTRING, 0, name.as_ptr() as isize) };
-		}
-		// SAFETY: the list was just made.
-		unsafe { sys::SendMessageW(combo, sys::CB_SETCURSEL, app.lang, 0) };
-		app.children.push(combo);
-	}
 	app.shown = visible;
 	// SAFETY: the handles were just made.
 	unsafe {
@@ -497,22 +518,6 @@ fn paint(app: &App, window: Handle) {
 			&mut rect,
 			sys::DT_SINGLELINE | sys::DT_NOPREFIX,
 		);
-		if app.sets.len() > 1 {
-			let label = utf16(app.pages.welcome.language_label_text());
-			let mut rect = sys::Rect {
-				left: px(app, 16),
-				top: px(app, 104),
-				right: band - px(app, 8),
-				bottom: px(app, 120),
-			};
-			sys::DrawTextW(
-				dc,
-				label.as_ptr(),
-				label.len() as i32,
-				&mut rect,
-				sys::DT_SINGLELINE | sys::DT_NOPREFIX,
-			);
-		}
 		let total = app.pages.pages.len() as i32;
 		let size = px(app, 7);
 		let gap = px(app, 5);
@@ -557,6 +562,27 @@ fn paint(app: &App, window: Handle) {
 			&mut rect,
 			sys::DT_WORDBREAK | sys::DT_NOPREFIX,
 		);
+		// The note under the language list.
+		if let Some(boxes) = app.picker {
+			let note = utf16(app.pages.welcome.language_note_text());
+			if !note.is_empty() {
+				sys::SetTextColor(dc, 0x0060_6060);
+				let mut rect = sys::Rect {
+					left: px(app, boxes.note.x),
+					top: px(app, boxes.note.y),
+					right: px(app, boxes.note.x + boxes.note.width),
+					bottom: px(app, boxes.note.y + boxes.note.height),
+				};
+				sys::DrawTextW(
+					dc,
+					note.as_ptr(),
+					note.len() as i32,
+					&mut rect,
+					sys::DT_WORDBREAK | sys::DT_NOPREFIX,
+				);
+				sys::SetTextColor(dc, 0);
+			}
+		}
 		// The bar's rule.
 		let rule = sys::Rect {
 			left: band,
@@ -583,7 +609,7 @@ fn command(window: Handle, app: &mut App, id: usize) {
 		ID_NEXT => go(window, window::next_page(app.index, app.pages.pages.len())),
 		ID_CLOSE | 2 => close(window),
 		ID_CHECK => {
-			let Some(&check) = app.children.get(app.shown.len()) else {
+			let Some(&check) = app.children.get(app.lead + app.shown.len()) else {
 				return;
 			};
 			// SAFETY: the checkbox is a child of this window.
@@ -718,7 +744,7 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 							PlayStep::Back => command(window, app, ID_BACK),
 							PlayStep::Action(n) => command(window, app, ID_ACTION + n),
 							PlayStep::Check => {
-								if let Some(&check) = app.children.get(app.shown.len()) {
+								if let Some(&check) = app.children.get(app.lead + app.shown.len()) {
 									// SAFETY: the checkbox is a child of this window; BM_CLICK toggles it and sends the command.
 									unsafe { sys::SendMessageW(check, sys::BM_CLICK, 0, 0) };
 								}
@@ -743,7 +769,7 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 					let app = Box::from_raw(app);
 					if app.switches.autoplay_ms.is_none()
 						&& !app.switches.selftest
-						&& app.switches.play.is_none()
+						&& (app.switches.play.is_none() || app.switches.remember)
 						&& app.index != usize::MAX
 					{
 						startup::save_last_page(app.index as u32);

@@ -18,3 +18,4 @@ workspace = true
 
 [dependencies]
 porchlight-model = { path = "../porchlight-model" }
+porchlight-settings = { path = "../porchlight-settings", features = ["std"] }

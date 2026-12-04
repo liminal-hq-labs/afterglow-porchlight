@@ -49,6 +49,14 @@ name = "porchlight-pages"
 version = "0.1.0"
 dependencies = [
  "porchlight-model",
+ "porchlight-settings",
+]
+
+[[package]]
+name = "porchlight-settings"
+version = "0.1.0"
+dependencies = [
+ "porchlight-model",
 ]
 
 [[package]]

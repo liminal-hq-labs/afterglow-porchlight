@@ -39,9 +39,16 @@ workspace = true
 
 [dependencies]
 porchlight-model = { path = "crates/porchlight-model" }
+porchlight-settings = { path = "crates/porchlight-settings" }
 
 [[bin]]
 name = "agporch"
 path = "src/main.rs"
 test = false
 bench = false
+
+# Small over fast: a welcome window needs no speed, and the program has a size budget (WLC-19).
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1

@@ -27,8 +27,17 @@ pub const WELCOME_KEYS: &[&str] = &[
 	"startup",
 	"step",
 	"language_label",
+	"language_note",
 ];
-pub const PAGE_KEYS: &[&str] = &["id", "title", "image", "alt", "body", "action"];
+pub const PAGE_KEYS: &[&str] = &[
+	"id",
+	"title",
+	"image",
+	"alt",
+	"body",
+	"language_picker",
+	"action",
+];
 pub const ACTION_KEYS: &[&str] = &["id", "label", "icon", "run", "args", "when"];
 
 /// The only schema this program reads.
@@ -40,6 +49,8 @@ pub const MAX_ACTIONS: usize = 6;
 /// The longest title of a window, a page or an action label, in characters.
 pub const MAX_TITLE: usize = 60;
 pub const MAX_LABEL: usize = 32;
+/// The longest note under the language list.
+pub const MAX_NOTE: usize = 140;
 
 /// The tour's own details.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +73,8 @@ pub struct Welcome {
 	/// "Step {n} of {total}".
 	pub step: Option<String>,
 	pub language_label: Option<String>,
+	/// A short line under the language list, such as a note that the Windows language may need a log off.
+	pub language_note: Option<String>,
 }
 
 impl Welcome {
@@ -83,6 +96,10 @@ impl Welcome {
 	}
 	pub fn language_label_text(&self) -> &str {
 		self.language_label.as_deref().unwrap_or("Language")
+	}
+	/// The note under the language list; empty when the file gives none.
+	pub fn language_note_text(&self) -> &str {
+		self.language_note.as_deref().unwrap_or("")
 	}
 }
 
@@ -162,6 +179,9 @@ pub struct Page {
 	pub alt: String,
 	/// Paragraphs separated by a blank line; a line that starts with `- ` is a bullet.
 	pub body: String,
+	/// Whether the page carries the language list (page 1 declares it; a remix can drop it). The list shows only when there is more than one
+	/// language, and the page's first action then sits beside it.
+	pub language_picker: bool,
 	pub actions: Vec<Action>,
 	pub line: usize,
 }
@@ -288,6 +308,15 @@ fn welcome(table: &Table, problems: &mut Vec<Problem>) -> Welcome {
 		words("startup"),
 		words("language_label"),
 	);
+	let language_note = optional_text(table, "language_note", problems);
+	if let (Some(text), Some(item)) = (&language_note, table.get("language_note"))
+		&& (text.is_empty() || text.chars().count() > MAX_NOTE)
+	{
+		problems.push(Problem::new(
+			item.line,
+			format!("`language_note` must be 1 to {MAX_NOTE} characters"),
+		));
+	}
 	let step = optional_text(table, "step", problems);
 	if let (Some(text), Some(item)) = (&step, table.get("step"))
 		&& !(text.contains("{n}") && text.contains("{total}"))
@@ -309,6 +338,7 @@ fn welcome(table: &Table, problems: &mut Vec<Problem>) -> Welcome {
 		startup,
 		step,
 		language_label,
+		language_note,
 	}
 }
 
@@ -335,6 +365,7 @@ fn page(table: &Table, problems: &mut Vec<Problem>) -> Page {
 		));
 	}
 	let body = required_text(table, "body", usize::MAX, problems);
+	let language_picker = optional_bool(table, "language_picker", problems).unwrap_or(false);
 	let mut actions = Vec::new();
 	if let Some(tables) = table.array("action") {
 		if tables.len() > MAX_ACTIONS {
@@ -363,6 +394,7 @@ fn page(table: &Table, problems: &mut Vec<Problem>) -> Page {
 		image,
 		alt,
 		body,
+		language_picker,
 		actions,
 		line: table.line,
 	}
@@ -646,6 +678,12 @@ pub fn check_set(files: &[(&str, &Pages)]) -> Vec<String> {
 			);
 			if left != right {
 				problems.push(format!("{name}: the actions of page `{}` differ from {base_name} (the ids, programs, arguments, conditions and icons must be the same; only the labels may change)", a.id));
+			}
+			if a.language_picker != b.language_picker {
+				problems.push(format!(
+					"{name}: `language_picker` on page `{}` differs from {base_name}",
+					a.id
+				));
 			}
 			if a.image != b.image {
 				problems.push(format!(

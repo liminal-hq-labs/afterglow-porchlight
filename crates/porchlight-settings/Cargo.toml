@@ -1,0 +1,26 @@
+# The Porchlight settings backend: a small trait over typed settings, with a registry backend for ReactOS, a TOML file backend for the host
+# and layering of machine defaults under a person's own values. `no_std` with `alloc` unless the `std` feature (the file backend) is on.
+#
+# (c) Copyright 2026 Liminal HQ, Scott Morris
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+[package]
+name = "porchlight-settings"
+description = "Typed settings for Porchlight: a backend trait, a registry backend, a TOML file backend, layering and migrations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+default = []
+# The file backend: standard per-OS config folders, atomic writes. The ReactOS program leaves it off.
+std = []
+
+[lints]
+workspace = true
+
+[dependencies]
+porchlight-model = { path = "../porchlight-model" }

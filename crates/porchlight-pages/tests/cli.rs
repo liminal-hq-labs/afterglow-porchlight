@@ -154,3 +154,112 @@ fn two_languages_are_checked_as_one_tour() {
 		String::from_utf8_lossy(&output.stdout)
 	);
 }
+
+fn settings_file(name: &str) -> PathBuf {
+	let folder = std::env::temp_dir().join(format!(
+		"porchlight-pages-settings-{}-{name}",
+		std::process::id()
+	));
+	let _ = std::fs::remove_dir_all(&folder);
+	folder.join("settings.toml")
+}
+
+fn settings(file: &Path, args: &[&str]) -> Output {
+	let mut all = vec!["settings"];
+	all.extend_from_slice(args);
+	all.extend_from_slice(&["--file", file.to_str().unwrap()]);
+	run(&all)
+}
+
+fn text(output: &Output) -> String {
+	String::from_utf8_lossy(&output.stdout).trim().to_string()
+}
+
+#[test]
+fn settings_set_get_list_reset_on_a_file() {
+	let file = settings_file("roundtrip");
+	assert_eq!(
+		text(&settings(&file, &["get", "last_page"])),
+		"0",
+		"the built-in default shows for a missing file"
+	);
+	assert_eq!(
+		settings(&file, &["set", "language", "fr-CA"]).status.code(),
+		Some(0)
+	);
+	assert_eq!(
+		settings(&file, &["set", "last_page", "4"]).status.code(),
+		Some(0)
+	);
+	assert_eq!(
+		settings(&file, &["set", "show_at_startup", "true"])
+			.status
+			.code(),
+		Some(0)
+	);
+	assert_eq!(text(&settings(&file, &["get", "language"])), "fr-CA");
+	assert_eq!(
+		text(&settings(&file, &["list"])),
+		"language = fr-CA\nlast_page = 4\nshow_at_startup = true"
+	);
+	assert_eq!(
+		settings(&file, &["reset", "language"]).status.code(),
+		Some(0)
+	);
+	assert_eq!(
+		text(&settings(&file, &["list"])),
+		"last_page = 4\nshow_at_startup = true"
+	);
+	assert_eq!(text(&settings(&file, &["path"])), file.to_str().unwrap());
+	assert!(
+		std::fs::read_to_string(&file)
+			.unwrap()
+			.starts_with("# Afterglow Porchlight settings")
+	);
+}
+
+#[test]
+fn settings_refuses_what_it_should() {
+	let file = settings_file("refuses");
+	for bad in [
+		&["set", "last_page", "many"][..],
+		&["set", "show_at_startup", "yes"],
+		&["set", "autostart_machine", "false"],
+		&["set", "nonesuch", "1"],
+		&["get", "version"],
+	] {
+		let output = settings(&file, bad);
+		assert_eq!(
+			output.status.code(),
+			Some(1),
+			"{bad:?}: {}",
+			String::from_utf8_lossy(&output.stderr)
+		);
+	}
+	let output = settings(&file, &["set", "autostart_machine", "false"]);
+	assert!(String::from_utf8_lossy(&output.stderr).contains("machine setting"));
+	assert!(!file.exists(), "nothing was written");
+}
+
+#[test]
+fn settings_keeps_unknown_keys_and_migrates_an_old_file() {
+	let file = settings_file("migrate");
+	std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+	std::fs::write(&file, "lastpage = 3\nmystery = \"kept\"\n").unwrap();
+	assert_eq!(
+		text(&settings(&file, &["get", "last_page"])),
+		"3",
+		"a version 0 file reads through the migration"
+	);
+	assert_eq!(
+		settings(&file, &["set", "language", "en"]).status.code(),
+		Some(0)
+	);
+	let written = std::fs::read_to_string(&file).unwrap();
+	assert!(
+		written.contains("version = 1\n")
+			&& written.contains("last_page = 3\n")
+			&& written.contains("mystery = \"kept\"\n"),
+		"{written}"
+	);
+}

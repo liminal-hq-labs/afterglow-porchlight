@@ -103,7 +103,11 @@ pub const ERROR_SUCCESS: i32 = 0;
 // Files and processes.
 pub const GENERIC_READ: u32 = 0x8000_0000;
 pub const FILE_SHARE_READ: u32 = 1;
+pub const GENERIC_WRITE: u32 = 0x4000_0000;
+pub const CREATE_ALWAYS: u32 = 2;
 pub const OPEN_EXISTING: u32 = 3;
+pub const MOVEFILE_REPLACE_EXISTING: u32 = 1;
+pub const MOVEFILE_WRITE_THROUGH: u32 = 8;
 pub const INVALID_HANDLE_VALUE: Handle = usize::MAX as Handle;
 pub const INVALID_FILE_ATTRIBUTES: u32 = u32::MAX;
 pub const ERROR_ALREADY_EXISTS: u32 = 183;
@@ -248,6 +252,10 @@ unsafe extern "system" {
 	) -> Handle;
 	pub fn GetFileSize(file: Handle, high: *mut u32) -> u32;
 	pub fn ReadFile(file: Handle, buffer: *mut u8, count: u32, read: *mut u32, overlapped: *mut c_void) -> i32;
+	pub fn WriteFile(file: Handle, buffer: *const u8, count: u32, written: *mut u32, overlapped: *mut c_void) -> i32;
+	pub fn CreateDirectoryW(path: *const u16, security: *const c_void) -> i32;
+	pub fn CopyFileW(from: *const u16, to: *const u16, fail_if_exists: i32) -> i32;
+	pub fn MoveFileExW(from: *const u16, to: *const u16, flags: u32) -> i32;
 	pub fn CloseHandle(handle: Handle) -> i32;
 	pub fn CreateProcessW(
 		application: *const u16,

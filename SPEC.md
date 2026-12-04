@@ -23,7 +23,8 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 | Part | Where | What |
 |---|---|---|
 | `porchlight-model` | `crates/porchlight-model` | `no_std` with `alloc`: the TOML subset parser, the page types, `when` conditions, lints and `describe()`. The program and the checker both use it |
-| `porchlight-pages` | `crates/porchlight-pages` | The host command that validates, lints and describes a pages file |
+| `porchlight-pages` | `crates/porchlight-pages` | The host command that validates, lints and describes a pages file, and reads and writes a settings file |
+| `porchlight-settings` | `crates/porchlight-settings` | The settings backend: keys, the trait, the registry and file backends, layers and migrations |
 | The schema | `schema/pages.schema.json` | The contract of a pages file (JSON Schema, draft 2020-12), vendored by the Remix Builder |
 | The Afterglow tour | `pages/afterglow/pages.en.toml`, `pages.fr.toml` | The eight pages the program ships with, in English and a draft of Canadian French |
 | The icon | `art/` | The masters (`gen_icons.py`), the renderer and check (`render_icons.py`) and `platforms/win32/res/agporch.ico` |
@@ -31,7 +32,7 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 
 ## Behaviour
 
-**Start.** At start the program reads the tour: `%SystemRoot%\Afterglow\Porchlight\pages.<locale>.toml`, then `pages.toml` in the same folder, else the pages embedded in the program (WLC-7). A file that does not read is ignored and the embedded pages show. With `/startup` it first exits silently when the machine switch `Autostart` is `0`, when `HKLM\SYSTEM\CurrentControlSet\Control\MiniNT` exists (the live disc), or in safe mode; started from the Start menu it always shows. A second start brings the first window forward (WLC-9).
+**Start.** At start the program reads the tour: `pages*.toml` in the program's own folder, `%ProgramFiles%\Afterglow\Porchlight\` (WLC-43; the folder it runs from counts when it is named that way, so a localised Program Files works), else the pages embedded in the program (WLC-7). A file that does not read is ignored and the embedded pages show. With `/startup` it first exits silently when the machine switch `Autostart` is `0`, when `HKLM\SYSTEM\CurrentControlSet\Control\MiniNT` exists (the live disc), or in safe mode; started from the Start menu it always shows. A second start brings the first window forward (WLC-9).
 
 **Window.** One fixed-size window, client area 640 × 440 at 96 DPI, scaled at 120 DPI, centred on the screen. A left band with placeholder art, "Step n of N" and a square for each page; the page title in Trebuchet MS 14 pt bold; the body in Tahoma 8 pt, with lines that start with a dash as bullets; up to six action buttons in two columns; and a bar with "Show this at startup", Back, Next and Close. Everything works by keyboard: Tab and Shift+Tab (the actions, the box, Back, Next, Close), Enter, Alt+B, Alt+N, Alt+C and Alt+S, Page Down and Page Up between pages, Esc to close, F1 for the keys. The window title is the tour's `title`, a dash and the page title (just the title on the first page, whose title is the same).
 
@@ -39,7 +40,9 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 
 **Startup.** The per-user `Run` value `AfterglowPorchlight` is the single truth for "Show this at startup" (WLC-8). Unticking deletes it, ticking writes it back, and `LastPage` under `HKCU\Software\Liminal HQ\Afterglow Porchlight` reopens the tour where the person left it.
 
-**Languages.** A tour is one pages file per language (WLC-30). The language list in the band shows only when there is more than one file, in each language's own name. The program shows the saved language, else the one that fits the system's, else English. The chrome words (Back, Next, Close, the startup box, "Step n of N", the list's label) come from the file's `[welcome]` table. A remix's files in `%SystemRoot%\Afterglow\Porchlight\` replace the shipped English and French.
+**Languages.** A tour is one pages file per language (WLC-30). The language list on page 1 (the page declares `language_picker = true`) shows only when there is more than one file, in each language's own name, with the page's first action, "Windows language..." (Regional Options), beside it and a tentative note under it (WLC-35, WLC-36). The program shows the saved language, else the one that fits the system's, else English. The chrome words (Back, Next, Close, the startup box, "Step n of N", the list's label) come from the file's `[welcome]` table. A remix's files in `%SystemRoot%\Afterglow\Porchlight\` replace the shipped English and French.
+
+**Settings.** The program keeps four things: the language, the page it was closed on, whether it starts at logon and the machine's switch. They live behind one trait (WLC-37): a person's values in a TOML file in the config folder (WLC-38; `%APPDATA%\Liminal HQ\Afterglow Porchlight\` on ReactOS), with the registry under the names the program has always used for the autostart and as the place they go when the file cannot be written (WLC-39), layered under the machine's `HKLM` switch and a remix's `settings.toml` (WLC-40). `porchlight-pages settings` reads and writes the file on a host (WLC-42). Where everything lives is WLC-43. See [docs/settings.md](docs/settings.md).
 
 **Art.** The band is the Dusk landscape drawn in code (sky, stars, glow, sun, two hills; WLC-31). The program's icon, 16, 32 and 48 px, is the Afterglow-language icon of `art/` (WLC-32): in the title bar, the taskbar and Explorer, and what the Start menu shortcut's `AGPORCH.EXE,0` picks.
 
@@ -90,10 +93,11 @@ when = "exists:%SystemRoot%\\system32\\desk.cpl"
 |---|---|---|
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` `AfterglowPorchlight` | Present on a fresh install of the Afterglow disc | Starts the tour at each logon until it is unticked or deleted |
 | `HKLM\Software\Liminal HQ\Afterglow Porchlight` `Autostart` | Absent (automatic start allowed) | `0` stops every automatic start on the machine; the Start menu entry still works |
-| `HKCU\Software\Liminal HQ\Afterglow Porchlight` `LastPage` | Absent | The page to reopen at |
-| `HKCU\Software\Liminal HQ\Afterglow Porchlight` `Language` | Absent (the system's language) | The tag of the language file the person chose |
+| `%APPDATA%\Liminal HQ\Afterglow Porchlight\settings.toml` `last_page`, `language` | Absent | The page to reopen at, and the tag of the language file the person chose (WLC-43). `%APPDATA%` is `%USERPROFILE%\Application Data` where it is not set |
+| `HKCU\Software\Liminal HQ\Afterglow Porchlight` `LastPage`, `Language` | Absent | The same two values where the file cannot be written (the live disc), and where an older install put them (still read) |
+| `settings.toml` in the program's folder | Absent | A remix's defaults, under the person's own values and `HKLM` (WLC-40) |
 | The fork's build switch `AFTERGLOW_PORCHLIGHT` | `autostart` | `autostart`, `menu` (the program and its Start menu entry, no `Run` value) or `off` (nothing) |
-| A remix recipe's `[porchlight]` table | Per pattern | `enabled`, `autostart` and `pages` (a folder of pages and images copied to `%SystemRoot%\Afterglow\Porchlight\`) |
+| A remix recipe's `[porchlight]` table | Per pattern | `enabled`, `autostart` and `pages` (a folder of pages, images and an optional `settings.toml` copied to `%ProgramFiles%\Afterglow\Porchlight\`, beside `AGPORCH.EXE`) |
 
 ## Security and privacy
 
@@ -101,6 +105,6 @@ The program reads its own pages and the registry values above and writes only it
 
 ## Limits
 
-- The whole program at most 160 KiB until the images are in, and 640 KiB after (WLC-19).
+- The whole program at most 192 KiB until the images are in, and 640 KiB after (WLC-19).
 - The program has no writable data section: state lives on the heap and in window data.
 - High contrast follows the plan and is not built yet. At 120 DPI the window is 800 × 550, which does not fit an 800 × 600 screen with its frame; such a screen is at 96.
