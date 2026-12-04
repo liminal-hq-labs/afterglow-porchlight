@@ -27,11 +27,17 @@ mod util;
 
 use alloc::string::String;
 
+use alloc::vec::Vec;
+
 use porchlight_model::Pages;
+use porchlight_model::language;
 use porchlight_model::window::{Switches, clamp_page, skip_startup};
 
-/// The tour that ships in the program (WLC-7).
-static EMBEDDED: &str = include_str!("../../../pages/afterglow/pages.en.toml");
+/// The tours that ship in the program, one per language (WLC-7, WLC-30).
+static EMBEDDED: [&str; 2] = [
+	include_str!("../../../pages/afterglow/pages.en.toml"),
+	include_str!("../../../pages/afterglow/pages.fr.toml"),
+];
 
 const EXIT_PAGES: u32 = 3;
 const EXIT_WINDOW: u32 = 4;
@@ -50,14 +56,20 @@ fn switches() -> Switches {
 	Switches::parse(line)
 }
 
-/// A remix's pages if its file is there and reads, else the embedded tour.
-fn load_pages() -> Option<(Pages, Option<String>)> {
+/// The tour in every language there is: the pages files in `%SystemRoot%\Afterglow\Porchlight\` when any of them reads (a remix owns its
+/// words, so its files replace the embedded ones, not add to them), else the embedded tours. Also the folder, when it was used.
+fn load_pages() -> Option<(Vec<Pages>, Option<String>)> {
 	let folder = util::expand("%SystemRoot%\\Afterglow\\Porchlight");
-	let path = alloc::format!("{folder}\\pages.toml");
-	if let Some(pages) = util::read_text(&path).and_then(|text| Pages::parse(&text).ok()) {
-		return Some((pages, Some(folder)));
+	let remix: Vec<Pages> = util::list_files(&folder, "pages*.toml")
+		.iter()
+		.filter_map(|path| util::read_text(path))
+		.filter_map(|text| Pages::parse(&text).ok())
+		.collect();
+	if !remix.is_empty() {
+		return Some((remix, Some(folder)));
 	}
-	Pages::parse(EMBEDDED).ok().map(|pages| (pages, None))
+	let embedded: Vec<Pages> = EMBEDDED.iter().filter_map(|text| Pages::parse(text).ok()).collect();
+	if embedded.is_empty() { None } else { Some((embedded, None)) }
 }
 
 /// Brings the first window forward and returns true when another copy is running (WLC-9).
@@ -86,18 +98,25 @@ fn run() -> u32 {
 	if another_copy_is_running() {
 		return 0;
 	}
-	let Some((pages, folder)) = load_pages() else {
+	let Some((sets, folder)) = load_pages() else {
 		return EXIT_PAGES;
 	};
+	let tags: Vec<Option<alloc::string::String>> = sets.iter().map(|set| set.welcome.language.clone()).collect();
+	// SAFETY: a plain query of the user's interface language.
+	let langid = unsafe { sys::GetUserDefaultUILanguage() };
+	let lang = language::choose(&tags, startup::language().as_deref(), langid);
+	if switches.count_languages {
+		return sets.len() as u32;
+	}
 	if switches.count_pages {
-		return pages.pages.len() as u32;
+		return sets[lang].pages.len() as u32;
 	}
 	let first = if switches.startup || switches.selftest || switches.autoplay_ms.is_some() {
 		0
 	} else {
-		startup::last_page().map_or(0, |saved| clamp_page(saved, pages.pages.len()))
+		startup::last_page().map_or(0, |saved| clamp_page(saved, sets[lang].pages.len()))
 	};
-	let window = ui::create(ui::new_app(pages, folder, switches, first));
+	let window = ui::create(ui::new_app(sets, lang, folder, switches, first));
 	if window.is_null() {
 		return EXIT_WINDOW;
 	}

@@ -74,6 +74,9 @@ wine reg delete 'HKLM\SYSTEM\CurrentControlSet\Control\MiniNT' /f >/dev/null 2>&
 expect "the shipped tour has eight pages" 8 /countpages
 expect "every button of the tour starts its program" 0 /play next,next,action:0,action:1,action:2,next,action:0,next,action:0,action:1,action:2,next,action:0,action:1,next,action:0,action:1,close
 
+# Languages: the program ships English and French; a language is picked by the saved choice, else the system's language, else English.
+expect "the program ships two languages" 2 /countlanguages
+
 # A remix's pages.
 pages_dir="$prefix/drive_c/windows/Afterglow/Porchlight"
 mkdir -p "$pages_dir"
@@ -99,6 +102,15 @@ expect "a remix's pages file is read" 2 /countpages
 agporch /play next,action:0 && code=0 || code=$?
 if [ "$code" -eq 124 ]; then echo "ok   a button that cannot start shows an error box (the run waited on it)"; else echo "FAIL a failing button: exit $code, wanted the error box to block (124)" >&2; failures=$((failures + 1)); fi
 wineserver -k 2>/dev/null || true
+# A remix with two language files of its own replaces the shipped ones; the saved language picks between them, else the first.
+rm -f "$pages_dir/pages.toml"
+cp "$root/tests/fixtures/pages.xx.toml" "$root/tests/fixtures/pages.yy.toml" "$pages_dir/"
+expect "a remix's two language files replace the shipped ones" 2 /countlanguages
+expect "with no saved choice and no match the first language shows (3 pages)" 3 /countpages
+wine reg add 'HKCU\Software\Liminal HQ\Afterglow Porchlight' /v Language /t REG_SZ /d yy /f /reg:32 >/dev/null 2>&1
+expect "the saved language shows (5 pages)" 5 /countpages
+wine reg delete 'HKCU\Software\Liminal HQ\Afterglow Porchlight' /v Language /f /reg:32 >/dev/null 2>&1
+rm -f "$pages_dir/pages.xx.toml" "$pages_dir/pages.yy.toml"
 printf 'schema = 1\n[welcome]\n' >"$pages_dir/pages.toml"
 expect "a pages file that does not read is ignored for the embedded tour" 8 /countpages
 

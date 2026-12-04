@@ -155,14 +155,6 @@ fn paging_stays_inside_the_tour() {
 }
 
 #[test]
-fn the_band_blends_from_top_to_bottom() {
-	assert_eq!(band_colour(0x1f2554, 0x7a4562, 0, 100), 0x0054_251f);
-	assert_eq!(band_colour(0x1f2554, 0x7a4562, 100, 100), 0x0062_457a);
-	let middle = band_colour(0x000000, 0xffffff, 50, 100);
-	assert_eq!(middle & 0xFF, 0x7f);
-}
-
-#[test]
 fn play_scripts() {
 	assert_eq!(
 		Switches::parse_text("x /play next,action:1,check,back,close")

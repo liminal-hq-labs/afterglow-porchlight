@@ -13,3 +13,4 @@ The Win32 program reuses the proven no-C-runtime pieces of `afterglow-savers` (`
 | `tools/check-pe.sh` | `tools/check-pe.sh` | One architecture, subsystem 5.0, no resource checks yet |
 | `tools/check-imports.sh`, `imports.allow` | the same | The rule about `W` entry points is turned round: Unicode is the rule and ANSI is the failure (WLC-6) |
 | `build.sh`, `check.sh`, `../../scripts/repro-win32.sh` | the same | One program, one architecture, one size budget |
+| `build.rs` | `build.rs` | One program, an icon group (id 1) and version information, no string table; the version text is this project's |

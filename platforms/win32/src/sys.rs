@@ -40,6 +40,18 @@ pub const GWL_USERDATA: i32 = -21;
 pub const SM_CXSCREEN: i32 = 0;
 pub const SM_CYSCREEN: i32 = 1;
 pub const SM_CLEANBOOT: i32 = 67;
+pub const SM_CXICON: i32 = 11;
+pub const SM_CYICON: i32 = 12;
+pub const SM_CXSMICON: i32 = 49;
+pub const SM_CYSMICON: i32 = 50;
+pub const IMAGE_ICON: u32 = 1;
+pub const CBS_DROPDOWNLIST: u32 = 3;
+pub const WS_VSCROLL: u32 = 0x0020_0000;
+pub const CB_ADDSTRING: u32 = 0x0143;
+pub const CB_GETCURSEL: u32 = 0x0147;
+pub const CB_SETCURSEL: u32 = 0x014E;
+pub const CBN_SELCHANGE: usize = 1;
+pub const WM_APP: u32 = 0x8000;
 pub const MB_OK: u32 = 0;
 pub const MB_ICONERROR: u32 = 0x10;
 pub const MB_ICONINFORMATION: u32 = 0x40;
@@ -75,6 +87,9 @@ pub const LOGPIXELSY: i32 = 90;
 pub const FW_NORMAL: i32 = 400;
 pub const FW_BOLD: i32 = 700;
 pub const DEFAULT_CHARSET: u32 = 1;
+pub const SRCCOPY: u32 = 0x00CC_0020;
+pub const DIB_RGB_COLORS: u32 = 0;
+pub const BI_RGB: u32 = 0;
 
 // Registry.
 pub const HKEY_CURRENT_USER: Handle = 0x8000_0001usize as Handle;
@@ -92,6 +107,32 @@ pub const OPEN_EXISTING: u32 = 3;
 pub const INVALID_HANDLE_VALUE: Handle = usize::MAX as Handle;
 pub const INVALID_FILE_ATTRIBUTES: u32 = u32::MAX;
 pub const ERROR_ALREADY_EXISTS: u32 = 183;
+
+#[repr(C)]
+pub struct FindData {
+	pub attributes: u32,
+	pub times: [u32; 6],
+	pub size_high: u32,
+	pub size_low: u32,
+	pub reserved: [u32; 2],
+	pub name: [u16; 260],
+	pub alternate: [u16; 14],
+}
+
+#[repr(C)]
+pub struct BitmapInfoHeader {
+	pub size: u32,
+	pub width: i32,
+	pub height: i32,
+	pub planes: u16,
+	pub bit_count: u16,
+	pub compression: u32,
+	pub size_image: u32,
+	pub x_pels: i32,
+	pub y_pels: i32,
+	pub colours_used: u32,
+	pub colours_important: u32,
+}
 
 #[repr(C)]
 pub struct CreateStruct {
@@ -222,6 +263,10 @@ unsafe extern "system" {
 	) -> i32;
 	pub fn CreateMutexW(attributes: *const c_void, owner: i32, name: *const u16) -> Handle;
 	pub fn GetLastError() -> u32;
+	pub fn FindFirstFileW(pattern: *const u16, data: *mut FindData) -> Handle;
+	pub fn FindNextFileW(find: Handle, data: *mut FindData) -> i32;
+	pub fn FindClose(find: Handle) -> i32;
+	pub fn GetUserDefaultUILanguage() -> u16;
 }
 
 #[cfg_attr(
@@ -260,11 +305,13 @@ unsafe extern "system" {
 	pub fn DispatchMessageW(message: *const Message) -> isize;
 	pub fn IsDialogMessageW(dialog: Handle, message: *const Message) -> i32;
 	pub fn PostQuitMessage(code: i32);
+	pub fn PostMessageW(window: Handle, message: u32, wparam: usize, lparam: isize) -> i32;
 	pub fn SendMessageW(window: Handle, message: u32, wparam: usize, lparam: isize) -> isize;
 	pub fn SetTimer(window: Handle, id: usize, milliseconds: u32, procedure: *const c_void) -> usize;
 	pub fn KillTimer(window: Handle, id: usize) -> i32;
 	pub fn SetWindowLongW(window: Handle, index: i32, value: isize) -> isize;
 	pub fn GetWindowLongW(window: Handle, index: i32) -> isize;
+	pub fn LoadImageW(instance: Handle, name: *const u16, kind: u32, width: i32, height: i32, flags: u32) -> Handle;
 	pub fn LoadCursorW(instance: Handle, name: *const u16) -> Handle;
 	pub fn BeginPaint(window: Handle, paint: *mut PaintStruct) -> Handle;
 	pub fn EndPaint(window: Handle, paint: *const PaintStruct) -> i32;
@@ -309,6 +356,21 @@ unsafe extern "system" {
 	pub fn GetDeviceCaps(dc: Handle, index: i32) -> i32;
 	pub fn Ellipse(dc: Handle, left: i32, top: i32, right: i32, bottom: i32) -> i32;
 	pub fn GetStockObject(index: i32) -> Handle;
+	pub fn StretchDIBits(
+		dc: Handle,
+		x_dest: i32,
+		y_dest: i32,
+		width_dest: i32,
+		height_dest: i32,
+		x_src: i32,
+		y_src: i32,
+		width_src: i32,
+		height_src: i32,
+		bits: *const c_void,
+		info: *const BitmapInfoHeader,
+		usage: u32,
+		rop: u32,
+	) -> i32;
 }
 
 #[cfg_attr(
