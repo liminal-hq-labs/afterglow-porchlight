@@ -10,7 +10,7 @@ Build a new Labs repository, `afterglow-porchlight`, local first, holding a tiny
 
 ## What this plan was read from
 
-The fork's `AGENTS.md`, `SPEC.md`, `docs/savers.md`, `assets/afterglow/savers.toml`, `media/inf/shortcuts.inf`, `boot/bootdata/CMakeLists.txt`, `txtsetup.sif`, `base/shell/explorer/startup.cpp`, `dll/win32/syssetup/install.c` and `wizard.c`, `dll/cpl/{desk,main,mmsys,intl}`, `base/applications/control/control.c`, `dll/win32/shell32/dialogs/folder_options.cpp`, `sdk/cmake/CMakeMacros.cmake`, `modules/rosapps/CMakeLists.txt`; labs-template (`docs/new-project.md`, `scripts/init-project.sh`, `assets/hero.svg`); afterfetch, afterglow-savers and liminal-installer (through a read-only survey); reactos-liminal at `origin/main` and Quill's `site/try-reactos/` (survey); Lintel's `README.md`, `SPEC.md`, `rust-toolchain.toml`, `messages/en-CA.toml`; `~/Documents/Liminal HQ/Remix builder/` (`PLAN.md`, `SCREENS.md`, `OWNER DECISIONS.md`); the fork's own `PLAN.md` section 7; Workflow chapters 02 and 09.
+The fork's `AGENTS.md`, `SPEC.md`, `docs/savers.md`, `assets/afterglow/savers.toml`, `media/inf/shortcuts.inf`, `boot/bootdata/CMakeLists.txt`, `txtsetup.sif`, `base/shell/explorer/startup.cpp`, `dll/win32/syssetup/install.c` and `wizard.c`, `dll/cpl/{desk,main,mmsys,intl}`, `base/applications/control/control.c`, `dll/win32/shell32/dialogs/folder_options.cpp`, `sdk/cmake/CMakeMacros.cmake`, `modules/rosapps/CMakeLists.txt`; labs-template (`docs/new-project.md`, `scripts/init-project.sh`, `assets/hero.svg`); afterfetch, afterglow-savers and liminal-installer (through a read-only survey); reactos-liminal at `origin/main` and Quill's `site/try-reactos/` (survey); Lintel's `README.md`, `SPEC.md`, `rust-toolchain.toml`, `messages/en-CA.toml`; the owner's local notes (`PLAN.md`, `SCREENS.md`, `OWNER DECISIONS.md`); the fork's own `PLAN.md` section 7; Workflow chapters 02 and 09.
 
 Facts that shape the plan:
 
@@ -173,9 +173,9 @@ Three tools, three jobs, data between them:
 
 ## 7. Art
 
-- **Hero banner.** 1200 × 320, SMIL only, `data-loop` 8, `.motion`/`.static` pairs, light and dark, checked by `check-banner.sh` and `banner-fit`. Scene: a desk-lamp-lit window opening onto the Dusk horizon, with a small window frame unfolding page by page. Own palette, "lamplight": ink `#0b1a26`, deep teal `#12333f`, lamp amber `#ffc46b`, ember `#e8743b`, cream `#fff3de` (Afterglow's cream, so it reads as family). Frames go to `~/Documents/Liminal HQ/Afterglow/Repo hero banners/afterglow-porchlight/`.
+- **Hero banner.** 1200 × 320, SMIL only, `data-loop` 9, `.motion`/`.static` pairs, light and dark, checked by `check-banner.sh` and `banner-fit` (WLC-56). Scene: the icon's hanging lantern at dusk, swaying on its chain, in its own "dusk lantern" palette of violet, plum, lantern gold and cream.
 - **In-app, existing at the art pin** (`afterglow-themes` `desktop/` at `09de123a`): the Dusk wallpaper render (crops for the side band), the theme preview (`desktop/appearance`), Start previews (`desktop/icons/panels/start-preview.svg`), and the icon set's `display`, `desktop`, `mouse`, `sound`, `fonts`, `regional`, `keyboard`, `startmenu`, `controlpanel` icons for the action rows; the five scheme wallpapers for a "colours" strip.
-- **To draw:** the app icon (16, 32, 48 px, a sun over an open door), the 160 × 440 side band for each page (eight, from the wallpaper plus a page glyph), and a 48 px header mark. App-only art lives in the welcome repo's `art/` with its renderer (as `afterglow-savers/art/`); reused Afterglow renders are copied at a pinned afterglow-themes commit with a provenance file. Art the owner should see goes in `~/Documents/Liminal HQ/Afterglow/Welcome app/`.
+- **To draw:** the app icon (16, 32, 48 px, a sun over an open door), the 160 × 440 side band for each page (eight, from the wallpaper plus a page glyph), and a 48 px header mark. App-only art lives in the welcome repo's `art/` with its renderer (as `afterglow-savers/art/`); reused Afterglow renders are copied at a pinned afterglow-themes commit with a provenance file. Art the owner should see goes in the owner's local notes.
 
 ## 8. Work packages, tests, CI and risks
 
@@ -200,7 +200,7 @@ Order: WLC-0 → (WLC-1, WLC-2, WLC-8 in parallel) → WLC-3 and WLC-4 → WLC-5
 
 **Tests and CI (welcome repo).** `cargo test` on the host for the parser, `when`, layout maths and the QOI decoder; `porchlight-pages check` on every pages file; `describe()` text goldens per page (update with `WLC_UPDATE_GOLDEN=1`); `en-XA` overflow test; the i586 build with size budgets, import allowlist, PE and Pentium scans; a three-folder repro check; Wine on Xvfb runs `/shot` and uploads frames (artefacts, not gates). Plus the template's markdown, headers and banner jobs.
 
-**Verification (fork).** `qemu-shots.py` on the fork's live disc: open Run (`--keys` with `meta+r`), type `AGPORCH`, frame each page, then Tab to each Open button and frame the applet that opens, checking its title and tab. An installed-system run (first logon shows the app, unticking survives a logoff, a new user gets it) needs an install harness the fork does not have yet; reactos-liminal's `rl` test boot or VirtualBox covers it. Evidence goes to `~/Documents/Liminal HQ/Afterglow/Welcome app/` with what each frame shows and does not verify.
+**Verification (fork).** `qemu-shots.py` on the fork's live disc: open Run (`--keys` with `meta+r`), type `AGPORCH`, frame each page, then Tab to each Open button and frame the applet that opens, checking its title and tab. An installed-system run (first logon shows the app, unticking survives a logoff, a new user gets it) needs an install harness the fork does not have yet; reactos-liminal's `rl` test boot or VirtualBox covers it. Evidence goes to the owner's local notes with what each frame shows and does not verify.
 
 **Risks.**
 

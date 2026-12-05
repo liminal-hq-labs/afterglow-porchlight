@@ -1,6 +1,6 @@
 # Porchlight's icon
 
-Four lantern options in the Liminal HQ app-icon language (a full-bleed near-black plate with one glyph, as Planboard, Folio, Jar and Quill's current logo have; surveyed in `~/Documents/Liminal HQ/Afterglow/Icon designs/liminal-icon-language.md`), with option 1 built into `AGPORCH.EXE` until the owner picks. The light is Afterglow's gold in its stepped tones, as a halo, rays and a cone; there is no sun and no horizon. The contact sheet that sets each option beside Quill's real logo, Planboard, Folio, Lintel and a screen saver is `~/Documents/Liminal HQ/Afterglow/Icon designs/porchlight-icon-options.png`.
+Four lantern options in the Liminal HQ app-icon language (a full-bleed near-black plate with one glyph, as Planboard, Folio, Jar and Quill's current logo have; surveyed in the owner's local notes), with option 1 built into `AGPORCH.EXE` until the owner picks. The light is Afterglow's gold in its stepped tones, as a halo, rays and a cone; there is no sun and no horizon. `contact_sheet.py` makes the sheet that sets each option beside Quill's real logo, Planboard, Folio, Lintel and a screen saver.
 
 | Option | Silhouette | Borrows from, and why |
 | --- | --- | --- |

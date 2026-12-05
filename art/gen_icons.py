@@ -4,7 +4,7 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 #
-# The language is the family's current one (see ~/Documents/Liminal HQ/Afterglow/Icon designs/liminal-icon-language.md): a full-bleed rounded
+# The language is the family's current one (see the owner's local notes): a full-bleed rounded
 # near-black plate (radius 112 of 512, 21.9%; the diagonal #0E0D12, #0A0A0D at .55, #08080B), a faint white bloom at its top left, one glyph that
 # fills about 60% of the plate and is stroked or filled with the brand gradient (#5D3147 at the lower left, #CF5D22, #F19B18 at the upper
 # right), cream #F7E2BA as the only accent, a blurred glow behind the glyph, no outline and no drop shadow. The light is Afterglow's: gold

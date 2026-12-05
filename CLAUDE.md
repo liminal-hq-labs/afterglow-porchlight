@@ -13,7 +13,7 @@ Afterglow Porchlight is a Liminal HQ Labs experiment: a small welcome program fo
 - **Git.** Topic branches, merge commits only, branches deleted on merge. Never push, tag, publish or dispatch workflows unless asked. Never `git add -A` or `git commit -a`. `PLAN.md` stays out of git.
 - **Formatting.** Tabs everywhere except YAML. Rust uses rustfmt with hard tabs (`rustfmt.toml`).
 - **Headers.** SPDX header on every source, script, YAML, TOML and SVG file: summary line, blank, "(c) Copyright 2026 Liminal HQ, Scott Morris", `SPDX-License-Identifier: Apache-2.0 OR MIT`.
-- **CI.** One job per check. Shared images come from `liminal-hq/.github`. Dependabot is off unless the project opts in.
+- **CI.** One job per check; `CI result` is the one required check and needs every gating job (`scripts/ci-gate.py`). Runs on pull requests to `main`, pushes to `main` and manual dispatch; no schedule. Shared images come from `liminal-hq/.github`. Dependabot is off unless the project opts in.
 - **Architecture.** Pages are data, never Rust. NT-only, Unicode-only Win32, no C runtime, no network, no writable data in the program. The Remix Builder gets the schema file, not a crate.
 - **Disk.** Set `CARGO_TARGET_DIR` to a folder on a big disk; never your own Wine prefix.
 - **Docs.** Update `SPEC.md` and `docs/decisions.md` in the same change as the behaviour.
