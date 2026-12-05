@@ -1,6 +1,6 @@
 # Afterglow Porchlight
 
-<p align="center"><img src="assets/hero.svg" alt="Afterglow Porchlight — A small welcome program for Afterglow for ReactOS: what changed and where the settings are" width="100%"></p>
+<p align="center"><img src="assets/hero.svg" alt="Afterglow Porchlight — the Afterglow welcome tour: a lantern hanging at dusk. An unofficial companion to Afterglow for ReactOS, not endorsed by the ReactOS project" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/liminal-hq-labs/afterglow-porchlight/actions/workflows/ci.yml"><img src="https://github.com/liminal-hq-labs/afterglow-porchlight/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
@@ -12,7 +12,7 @@ A small welcome program for Afterglow for ReactOS: what changed and where the se
 
 Porchlight opens a short, paged "Welcome to Afterglow" tour at the first logon and from the Start menu. Each page says what changed and has buttons that open the ReactOS setting it describes. The pages are plain text in a TOML file, so a remix of the disc can change the words, or turn the tour off, without touching the program.
 
-> **Status:** experimental, local only for now. The page model, the pages schema, the `porchlight-pages` checker and a first-light `AGPORCH.EXE` window that reads the embedded tour work. The paged window, the buttons, the images and the autostart do not exist yet, and nothing has run on ReactOS itself, only under Wine. There are no releases.
+> **Status:** experimental. The paged window, the buttons that open settings, the language list, the settings file, the colour and pointer choosers and the list of changes work under Wine; nothing has been run on ReactOS itself yet, and there are no releases. Unofficial: Afterglow for ReactOS is a remaster by Liminal HQ Labs and is not endorsed by the ReactOS project.
 
 ## What it's for
 
@@ -52,6 +52,13 @@ Issues and pull requests are welcome. The house rules are in [AGENTS.md](AGENTS.
 ## Part of Liminal HQ Labs
 
 Afterglow Porchlight is a [Liminal HQ Labs](https://github.com/liminal-hq-labs) experiment. Experiments from Liminal HQ — early, rough and open. If it proves itself, it [graduates](https://github.com/liminal-hq-labs/.github/blob/main/docs/labs-charter.md#graduation) to [Liminal HQ](https://github.com/liminal-hq).
+
+## Credits and notices
+
+- **Afterglow for ReactOS** is an unofficial remaster of [ReactOS](https://reactos.org). Porchlight is written for it, is not part of ReactOS, holds no ReactOS code and uses no ReactOS logo. ReactOS is a trademark of its owners; this project is not endorsed by the ReactOS project.
+- **Code reused from Liminal HQ projects** (`afterglow-savers`, `afterfetch`, Quill and the Liminal Installer, all `Apache-2.0 OR MIT`) is listed in [platforms/win32/PROVENANCE.md](platforms/win32/PROVENANCE.md).
+- **Art:** the lantern icon (`art/`), the hero banner and the left band's landscape are drawn for this project. The ten palette previews in `pages/afterglow/images/` are rendered from the Afterglow themes repository, and the three pointer previews are drawn from the Afterglow pointer files of Afterglow for ReactOS (see [pages/afterglow/images/README.md](pages/afterglow/images/README.md)). All of it is under the licence below.
+- **No bundled fonts and no third-party binaries.** The program uses the fonts the system has, and the Rust crates in `Cargo.lock` keep their own licences.
 
 ## Licence
 
