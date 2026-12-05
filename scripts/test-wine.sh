@@ -4,7 +4,10 @@
 # (c) Copyright 2026 Liminal HQ, Scott Morris
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
-# One throwaway Wine prefix and one Wine at a time, on a virtual display. It checks: the window opens and closes (`/selftest`); the "Show
+# One throwaway Wine prefix and one Wine at a time, on one virtual display that every Wine command shares: the script starts itself again under
+# `xvfb-run`. A Wine server that first starts with no display (the prefix's `wineboot -u`, a `wine reg`) settles on a desktop with no
+# graphics driver for good, and every window after that fails with exit 4 (Wine 9, as on the ubuntu-24.04 runners).
+# It checks: the window opens and closes (`/selftest`); the "Show
 # this at startup" box writes and then deletes the per-user Run value; an automatic start (`/startup`) is skipped by the machine switch
 # `Autostart = 0` and by the live disc's `MiniNT` key; a remix's pages file under `%ProgramFiles%\Afterglow\Porchlight\` is read, as is its `settings.toml`, which a person's own settings file under `%APPDATA%` beats, and one that
 # does not read is ignored; every action of the shipped tour starts its program; and an action that cannot start shows an error box.
@@ -19,9 +22,14 @@ for tool in wine xvfb-run; do
 done
 [ -f "$exe" ] || { echo "test-wine: $exe does not exist; run platforms/win32/build.sh first" >&2; exit 2; }
 
+if [ -z "${PORCHLIGHT_WINE_DISPLAY:-}" ]; then
+	PORCHLIGHT_WINE_DISPLAY=1 exec xvfb-run -a -s "-screen 0 1024x768x24" bash "${BASH_SOURCE[0]}" "$@"
+fi
+
 prefix="$(mktemp -d "${TMPDIR:-/tmp}/porchlight-wine.XXXXXX")"
 cleanup() {
 	WINEPREFIX="$prefix" wineserver -k 2>/dev/null || true
+	WINEPREFIX="$prefix" wineserver -w 2>/dev/null || true
 	rm -rf "$prefix"
 }
 trap cleanup EXIT
@@ -31,7 +39,7 @@ failures=0
 # agporch ARGS...: runs the program on a virtual display; prints nothing; its exit code is the result. Cut off at 40 s.
 agporch() {
 	local code=0
-	timeout 40 xvfb-run -a wine "$exe" "$@" >/dev/null 2>&1 || code=$?
+	timeout 40 wine "$exe" "$@" >/dev/null 2>&1 || code=$?
 	return "$code"
 }
 expect() { # expect NAME WANTED ARGS...
@@ -166,7 +174,7 @@ mkdir -p "$own"
 cp "$exe" "$own/AGPORCH.EXE"
 cp "$root/tests/fixtures/pages.xx.toml" "$own/"
 code=0
-timeout 40 xvfb-run -a wine "$own/AGPORCH.EXE" /countlanguages >/dev/null 2>&1 || code=$?
+timeout 40 wine "$own/AGPORCH.EXE" /countlanguages >/dev/null 2>&1 || code=$?
 if [ "$code" -eq 1 ]; then echo "ok   a remix's files beside the program, in a Programme folder, are read"; else echo "FAIL the program's own folder: exit $code, wanted 1" >&2; failures=$((failures + 1)); fi
 
 if [ "$failures" -ne 0 ]; then
