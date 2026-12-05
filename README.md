@@ -12,7 +12,29 @@ A small welcome program for Afterglow for ReactOS: what changed and where the se
 
 Porchlight opens a short, paged "Welcome to Afterglow" tour at the first logon and from the Start menu. Each page says what changed and has buttons that open the ReactOS setting it describes. The pages are plain text in a TOML file, so a remix of the disc can change the words, or turn the tour off, without touching the program.
 
-> **Status:** experimental. The paged window, the buttons that open settings, the language list, the settings file, the colour and pointer choosers and the list of changes work under Wine; nothing has been run on ReactOS itself yet, and there are no releases. Unofficial: Afterglow for ReactOS is a remaster by Liminal HQ Labs and is not endorsed by the ReactOS project.
+> **Status:** experimental. The paged window, the buttons that open settings, the language list, the settings file, the colour and pointer choosers and the list of changes work under Wine and on the ReactOS live disc in QEMU; it has not been tried on an installed system or on real hardware, and there are no releases. Unofficial: Afterglow for ReactOS is a remaster by Liminal HQ Labs and is not endorsed by the ReactOS project.
+
+## Screenshots
+
+The first two frames are Porchlight running on the Afterglow for ReactOS live disc in QEMU. The second two are the same program under Wine, which draws its own title bar and uses its own fonts. All four are real captures at 1:1 size, cropped to the window.
+
+![Porchlight on ReactOS, page 5 "Pointers, sounds and fonts": three pointer pictures (Default, Outline, Large) with Large selected, and buttons for Mouse Properties, Sounds and the Fonts folder](docs/images/porchlight-reactos-pointers-page.png)
+
+*ReactOS live disc, page 5 after a click on "Large". The pointer set applied at once. The disc is the fork's CI build, with `AGPORCH.EXE` at 159,232 bytes run from a FAT disk.*
+
+![Porchlight on ReactOS, page 2 "What changed", showing the full text list of changes inside the window with a scroll bar and the buttons "Open in Notepad" and "Back to the tour"](docs/images/porchlight-reactos-list-of-changes.png)
+
+*ReactOS live disc, page 2 after a click on "Read the full list": the list shows in the window, so the tour does not have to open Notepad. Behind it is the Afterglow desktop.*
+
+![Porchlight under Wine, page 3 "Look and colours": a Dark and Light pair and previews of the five palettes Dusk, Ember, Aurora, Graphite and Indigo](docs/images/porchlight-wine-colours-page.png)
+
+*Wine, page 3. The five palette previews and the Dark and Light pair. On the live disc used here, picking a palette did not change the system's colours, because that disc's Display Properties does not take the colour option yet; only the pictures change.*
+
+![Porchlight under Wine, page 2 in Canadian French, "Ce qui a changé"](docs/images/porchlight-wine-french-page.png)
+
+*Wine, page 2 in Canadian French. The French is a first draft that a French speaker has not yet reviewed.*
+
+These frames do not show an installed system, real hardware, a high-contrast scheme, or the other pages in French.
 
 ## What it's for
 
