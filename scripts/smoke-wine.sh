@@ -17,7 +17,8 @@ command -v xvfb-run >/dev/null || { echo "smoke-wine: xvfb-run is not installed"
 [ -f "$exe" ] || { echo "smoke-wine: $exe does not exist; run platforms/win32/build.sh first" >&2; exit 2; }
 
 prefix="$(mktemp -d "${TMPDIR:-/tmp}/porchlight-wine.XXXXXX")"
-trap 'rm -rf "$prefix"' EXIT
+# the Wine server outlives the program for a few seconds and would write its registry into a folder already deleted
+trap 'WINEPREFIX="$prefix" wineserver -k 2>/dev/null || true; WINEPREFIX="$prefix" wineserver -w 2>/dev/null || true; rm -rf "$prefix"' EXIT
 set +e
 WINEPREFIX="$prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" timeout 60 xvfb-run -a wine "$exe" /selftest
 code=$?
