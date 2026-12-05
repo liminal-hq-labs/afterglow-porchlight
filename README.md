@@ -28,7 +28,7 @@ The first two frames are Porchlight running on the Afterglow for ReactOS live di
 
 ![Porchlight under Wine, page 3 "Look and colours": a Dark and Light pair and previews of the five palettes Dusk, Ember, Aurora, Graphite and Indigo](docs/images/porchlight-wine-colours-page.png)
 
-*Wine, page 3. The five palette previews and the Dark and Light pair. On the live disc used here, picking a palette did not change the system's colours, because that disc's Display Properties does not take the colour option yet; only the pictures change.*
+*Wine, page 3. The five palette previews, each a dark title bar and taskbar around the classic window body, and the Dark and Light pair. On the live disc used here, picking a palette did not change the system's colours, because that disc's Display Properties does not take the colour option yet; only the pictures change.*
 
 ![Porchlight under Wine, page 2 in Canadian French, "Ce qui a changé"](docs/images/porchlight-wine-french-page.png)
 
