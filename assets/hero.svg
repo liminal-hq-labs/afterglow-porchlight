@@ -1,33 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-	Afterglow Porchlight hero banner: a placeholder. The template's flask is recoloured in the "lamplight" palette (ink #0b1a26, teal #12333f, lamp amber #ffc46b, ember #e8743b, cream #fff3de) and the final animated scene, a lamp-lit window opening onto the Dusk horizon with a small window frame unfolding page by page, replaces it later.
+	Afterglow Porchlight hero banner: a hanging lantern at dusk.
 
 	(c) Copyright 2026 Liminal HQ, Scott Morris
 	SPDX-License-Identifier: Apache-2.0 OR MIT
 
-	How to edit: scripts/init-project.sh fills in the title and description. Keep the title under
-	about 16 characters and the description under about 60, or shrink their font-size. Replace the
-	flask with a scene for the project when it has one: keep the 1200 x 320 viewBox, SMIL only, the
-	.motion and .static pairs for reduced motion, data-loop on the root and animations whose dur
-	divides it. For a final wordmark, outline the title with Inkscape (export text to path) and
-	keep the paths. Check every change with scripts/check-banner.sh and its shots option, and look
-	at the frames (docs/new-project.md has the commands).
+	Palette, "dusk lantern": deep violet #1d1240 to #36215f, plum haze #6b2f66, lantern gold #ffc24a, ember #ff8a3d, cream #fff3de and
+	brass #d9a441. The lantern is option 1 of the program's icon (art/render_icons.py, CHOSEN = 1), drawn here as a scene: it sways
+	on its chain, the flame flickers and the glow breathes. No sun and no horizon, as in the icon; the lamp is the only light.
+
+	How to edit: keep the 1200 x 320 viewBox, SMIL only, the .motion and .static pairs for reduced motion, data-loop on the root and
+	animations whose dur divides it. Keep the title under about 16 characters and the description under about 60, or shrink their
+	font-size. For a final wordmark, outline the title with Inkscape (export text to path) and keep the paths. Check every change
+	with scripts/check-banner.sh and its shots option, and look at the frames (docs/new-project.md has the commands).
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="hero-title hero-desc" data-loop="9">
-	<title id="hero-title">Porchlight</title>
-	<desc id="hero-desc">Porchlight: a welcome tour for Afterglow for ReactOS. A Liminal HQ Labs experiment. An animated banner shows a flask of glowing amber liquid bubbling on a bench, a placeholder for a lamp-lit window.</desc>
+	<title id="hero-title">Afterglow Porchlight</title>
+	<desc id="hero-desc">Afterglow Porchlight: the Afterglow welcome tour. An unofficial companion to Afterglow for ReactOS, not endorsed by the ReactOS project. A Liminal HQ Labs experiment. An animated banner shows a lantern hanging on a chain at dusk, swaying a little, its flame flickering and its golden light spilling onto a violet evening.</desc>
 
 	<style>
 		.ui { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Adwaita Sans', Inter, sans-serif; }
 		.mono { font-family: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace; }
-		.bg-a { stop-color: #0b1a26; }
-		.bg-b { stop-color: #12333f; }
-		.edge { fill: none; stroke: #2a3040; }
+		.bg-a { stop-color: #1d1240; }
+		.bg-b { stop-color: #36215f; }
+		.edge { fill: none; stroke: #3b2a66; }
 		.static { display: none; }
 		@media (prefers-color-scheme: dark) {
-			.bg-a { stop-color: #050507; }
-			.bg-b { stop-color: #0e1019; }
-			.edge { stroke: #1d212c; }
+			.bg-a { stop-color: #0d0820; }
+			.bg-b { stop-color: #20143f; }
+			.edge { stroke: #2a1d4d; }
 		}
 		@media (prefers-reduced-motion: reduce) {
 			.motion { display: none; }
@@ -40,79 +41,112 @@
 			<stop class="bg-a" offset="0"/>
 			<stop class="bg-b" offset="1"/>
 		</linearGradient>
-		<linearGradient id="afterglow" x1="0" y1="0" x2="1" y2="0">
-			<stop offset="0" stop-color="#ffffff"/>
-			<stop offset="0.55" stop-color="#ffaa40"/>
-			<stop offset="1" stop-color="#f43f5e"/>
+		<linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+			<stop offset="0" stop-color="#fff3de"/>
+			<stop offset="0.6" stop-color="#ffc24a"/>
+			<stop offset="1" stop-color="#ff8a3d"/>
 		</linearGradient>
-		<linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
-			<stop offset="0" stop-color="#ffe2a8"/>
-			<stop offset="0.25" stop-color="#ffc46b"/>
-			<stop offset="1" stop-color="#e8743b"/>
+		<linearGradient id="glass" x1="0" y1="1" x2="0" y2="0">
+			<stop offset="0" stop-color="#ff9a3d"/>
+			<stop offset="0.55" stop-color="#ffc24a"/>
+			<stop offset="1" stop-color="#ffe7b0"/>
 		</linearGradient>
-		<radialGradient id="wash">
-			<stop offset="0" stop-color="#12333f" stop-opacity="0.16"/>
-			<stop offset="1" stop-color="#12333f" stop-opacity="0"/>
+		<radialGradient id="halo">
+			<stop offset="0" stop-color="#ffe7b0" stop-opacity="0.55"/>
+			<stop offset="0.4" stop-color="#ffc24a" stop-opacity="0.24"/>
+			<stop offset="1" stop-color="#ffc24a" stop-opacity="0"/>
 		</radialGradient>
-		<filter id="haze" x="-60%" y="-60%" width="220%" height="220%">
-			<feGaussianBlur stdDeviation="20"/>
-		</filter>
+		<linearGradient id="spill" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#ffc24a" stop-opacity="0.3"/>
+			<stop offset="1" stop-color="#ffc24a" stop-opacity="0"/>
+		</linearGradient>
+		<radialGradient id="haze-plum">
+			<stop offset="0" stop-color="#6b2f66" stop-opacity="0.45"/>
+			<stop offset="1" stop-color="#6b2f66" stop-opacity="0"/>
+		</radialGradient>
+		<g id="lamp-back">
+			<line x1="990" y1="0" x2="990" y2="52" stroke="#d9a441" stroke-width="3" stroke-dasharray="7 4"/>
+			<circle cx="990" cy="60" r="9" fill="none" stroke="#d9a441" stroke-width="4"/>
+			<path d="M990 69V84" stroke="#d9a441" stroke-width="5" stroke-linecap="round"/>
+			<path d="M944 124L972 84H1008L1036 124Z" fill="#d9a441"/>
+			<rect x="954" y="124" width="72" height="100" rx="10" fill="url(#glass)"/>
+		</g>
+		<g id="lamp-front">
+			<rect x="954" y="124" width="72" height="100" rx="10" fill="none" stroke="#d9a441" stroke-width="8"/>
+			<path d="M990 124V224" stroke="#d9a441" stroke-width="4" opacity="0.7"/>
+			<rect x="942" y="224" width="96" height="18" rx="7" fill="#d9a441"/>
+			<rect x="966" y="240" width="48" height="8" rx="4" fill="#d9a441"/>
+		</g>
 		<clipPath id="frame"><rect width="1200" height="320" rx="18"/></clipPath>
-		<clipPath id="flask-in"><path d="M966 104V156L916 236Q910 248 924 248H1036Q1050 248 1044 236L994 156V104Z"/></clipPath>
 	</defs>
 
 	<g clip-path="url(#frame)">
 		<rect data-bg="" width="1200" height="320" fill="url(#bg)"/>
-		<circle cx="70" cy="330" r="260" fill="url(#wash)"/>
+		<circle cx="90" cy="340" r="280" fill="url(#haze-plum)"/>
+
+		<!-- Stars: a few, quiet -->
+		<g fill="#fff3de">
+			<circle cx="640" cy="46" r="1.6" opacity="0.5"/>
+			<circle cx="722" cy="118" r="1.2" opacity="0.4"/>
+			<circle cx="780" cy="38" r="1.4" opacity="0.45"/>
+			<circle cx="1150" cy="64" r="1.6" opacity="0.5"/>
+			<circle cx="1112" cy="152" r="1.2" opacity="0.4"/>
+			<circle cx="860" cy="84" r="1.2" opacity="0.35"/>
+		</g>
+		<g class="motion" fill="#fff3de">
+			<circle cx="690" cy="72" r="1.8" opacity="0.2">
+				<animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="0.2;0.85;0.2"/>
+			</circle>
+			<circle cx="1090" cy="40" r="1.8" opacity="0.2">
+				<animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="0.2;0.85;0.2"/>
+			</circle>
+		</g>
+		<g class="static" fill="#fff3de" opacity="0.6">
+			<circle cx="690" cy="72" r="1.8"/>
+			<circle cx="1090" cy="40" r="1.8"/>
+		</g>
 
 		<!-- Left: title, description, status chip -->
 		<!-- hero-text:start (system font; outline it for the final wordmark) -->
-		<text class="ui" x="56" y="128" font-size="60" font-weight="800" letter-spacing="-1" fill="url(#afterglow)">Porchlight</text>
+		<text class="ui" x="56" y="128" font-size="60" font-weight="800" letter-spacing="-1" fill="url(#title)">Porchlight</text>
 		<!-- hero-text:end -->
-		<text class="ui" x="56" y="172" font-size="18" font-weight="500" fill="#e0e0e0">A welcome tour for Afterglow for ReactOS</text>
-		<g class="ui" font-size="13" font-weight="600" fill="#b4bfce">
-			<rect id="chip-status" data-box="" x="56" y="200" width="134" height="28" rx="14" fill="#ffc46b" fill-opacity="0.08" stroke="#ffc46b" stroke-opacity="0.45"/>
-			<circle class="motion" cx="74" cy="214" r="4" fill="#ffc46b">
+		<text class="ui" x="56" y="172" font-size="18" font-weight="500" fill="#efe6f7">The Afterglow welcome tour</text>
+		<g class="ui" font-size="13" font-weight="600" fill="#c9bfdd">
+			<rect id="chip-status" data-box="" x="56" y="200" width="134" height="28" rx="14" fill="#ffc24a" fill-opacity="0.08" stroke="#ffc24a" stroke-opacity="0.45"/>
+			<circle class="motion" cx="74" cy="214" r="4" fill="#ffc24a">
 				<animate attributeName="opacity" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="1;0.35;1"/>
 			</circle>
-			<circle class="static" cx="74" cy="214" r="4" fill="#ffc46b"/>
+			<circle class="static" cx="74" cy="214" r="4" fill="#ffc24a"/>
 			<text data-for="chip-status" x="86" y="219">experimental</text>
 		</g>
-		<text class="mono" x="56" y="266" font-size="12" fill="#b4bfce">Liminal HQ Labs</text>
+		<text class="mono" x="56" y="262" font-size="12" fill="#c9bfdd">Liminal HQ Labs</text>
+		<text class="mono" x="56" y="282" font-size="12" fill="#c9bfdd">Unofficial; not endorsed by the ReactOS project</text>
 
-		<!-- Right: a flask bubbling on the bench -->
-		<rect x="860" y="257" width="300" height="2" fill="#b4bfce" opacity="0.35"/>
+		<!-- Right: the lantern's light on the ground, then the lantern on its chain -->
+		<rect x="860" y="288" width="300" height="2" fill="#c9bfdd" opacity="0.3"/>
+		<path d="M956 238H1024L1100 288H880Z" fill="url(#spill)"/>
 		<g class="motion">
-			<ellipse cx="980" cy="212" rx="90" ry="56" fill="#e8743b" opacity="0.2" filter="url(#haze)">
-				<animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="0.16;0.32;0.16"/>
+			<ellipse cx="990" cy="176" rx="170" ry="150" fill="url(#halo)">
+				<animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="0.75;1;0.75"/>
 			</ellipse>
 		</g>
-		<ellipse class="static" cx="980" cy="212" rx="90" ry="56" fill="#e8743b" opacity="0.24" filter="url(#haze)"/>
-		<g clip-path="url(#flask-in)">
-			<path fill="url(#liquid)" d="M900 200H1060V260H900Z"/>
-			<g class="motion" fill="#fff3de">
-				<circle cx="962" cy="244" r="3" opacity="0">
-					<animate attributeName="cy" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.05;0.7;1" keySplines="0 0 1 1;0.5 0 0.8 1;0 0 1 1" values="244;244;204;204"/>
-					<animate attributeName="opacity" dur="3s" repeatCount="indefinite" keyTimes="0;0.05;0.15;0.6;0.7;1" values="0;0;0.85;0.85;0;0"/>
-				</circle>
-				<circle cx="990" cy="244" r="4" opacity="0">
-					<animate attributeName="cy" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.3;0.9;1" keySplines="0 0 1 1;0.5 0 0.8 1;0 0 1 1" values="244;244;204;204"/>
-					<animate attributeName="opacity" dur="4.5s" repeatCount="indefinite" keyTimes="0;0.3;0.4;0.8;0.9;1" values="0;0;0.8;0.8;0;0"/>
-				</circle>
-				<circle cx="1010" cy="242" r="2.5" opacity="0">
-					<animate attributeName="cy" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.4;0.95;1" keySplines="0 0 1 1;0.5 0 0.8 1;0 0 1 1" values="242;242;205;205"/>
-					<animate attributeName="opacity" dur="3s" repeatCount="indefinite" keyTimes="0;0.4;0.5;0.85;0.95;1" values="0;0;0.85;0.85;0;0"/>
-				</circle>
-			</g>
-			<g class="static" fill="#fff3de" opacity="0.8">
-				<circle cx="962" cy="226" r="3"/>
-				<circle cx="990" cy="214" r="4"/>
-				<circle cx="1010" cy="236" r="2.5"/>
+		<ellipse class="static" cx="990" cy="176" rx="170" ry="150" fill="url(#halo)" opacity="0.9"/>
+
+		<g class="motion">
+			<g>
+				<animateTransform attributeName="transform" type="rotate" dur="4.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="-2.5 990 0;2.5 990 0;-2.5 990 0"/>
+				<use href="#lamp-back"/>
+				<path d="M990 150C1006 172 1003 196 990 206C977 196 974 172 990 150Z" fill="#fff6dc">
+					<animate attributeName="d" dur="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="M990 150C1006 172 1003 196 990 206C977 196 974 172 990 150Z;M990 144C1008 170 1004 198 990 207C976 198 972 170 990 144Z;M990 150C1006 172 1003 196 990 206C977 196 974 172 990 150Z"/>
+				</path>
+				<use href="#lamp-front"/>
 			</g>
 		</g>
-		<path d="M966 104V156L916 236Q910 248 924 248H1036Q1050 248 1044 236L994 156V104" fill="#ffffff" fill-opacity="0.05" stroke="#e0e0e0" stroke-opacity="0.65" stroke-width="2.5" stroke-linejoin="round"/>
-		<rect x="959" y="95" width="42" height="10" rx="4" fill="#161a26" stroke="#e0e0e0" stroke-opacity="0.65" stroke-width="2.5"/>
-		<path d="M936 222L970 168" stroke="#ffffff" stroke-opacity="0.22" stroke-width="5" stroke-linecap="round"/>
+		<g class="static">
+			<use href="#lamp-back"/>
+			<path d="M990 150C1006 172 1003 196 990 206C977 196 974 172 990 150Z" fill="#fff6dc"/>
+			<use href="#lamp-front"/>
+		</g>
 	</g>
 	<rect class="edge" x="0.5" y="0.5" width="1199" height="319" rx="18"/>
 </svg>
