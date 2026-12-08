@@ -148,8 +148,28 @@ fn screen_dpi() -> i32 {
 	}
 }
 
-fn font(points: i32, weight: i32, face: &str, dpi: i32) -> Handle {
-	let face = utf16z(face);
+/// The face name and character set of the system message font, the one dialogs and message boxes use, or `None` when it cannot be read.
+fn system_face() -> Option<([u16; 32], u32)> {
+	// SAFETY: an all-zero `NonClientMetrics` is plain integers; the call fills it, and `size` tells Windows how much it may write.
+	unsafe {
+		let mut metrics: sys::NonClientMetrics = core::mem::zeroed();
+		metrics.size = core::mem::size_of::<sys::NonClientMetrics>() as u32;
+		let size = metrics.size;
+		let data = (&raw mut metrics).cast::<c_void>();
+		if sys::SystemParametersInfoW(sys::SPI_GETNONCLIENTMETRICS, size, data, 0) == 0 {
+			return None;
+		}
+		let mut face = metrics.message_font.face;
+		face[31] = 0;
+		if face[0] == 0 {
+			return None;
+		}
+		Some((face, u32::from(metrics.message_font.charset)))
+	}
+}
+
+/// A font of `points` and `weight` in `face` at `dpi`. A named face goes through the font mapper as is.
+fn font(points: i32, weight: i32, face: &[u16], charset: u32, dpi: i32) -> Handle {
 	// SAFETY: a NUL-terminated face name.
 	unsafe {
 		sys::CreateFontW(
@@ -161,7 +181,7 @@ fn font(points: i32, weight: i32, face: &str, dpi: i32) -> Handle {
 			0,
 			0,
 			0,
-			sys::DEFAULT_CHARSET,
+			charset,
 			0,
 			0,
 			0,
@@ -177,8 +197,14 @@ pub fn create(app: Box<App>) -> Handle {
 	let dpi = screen_dpi();
 	let mut app = app;
 	app.dpi = dpi;
-	app.body_font = font(8, sys::FW_NORMAL, "Tahoma", dpi);
-	app.title_font = font(14, sys::FW_BOLD, "Trebuchet MS", dpi);
+	// The system message font (WLC-60), not a named face: Tahoma has bitmap strikes at 8 pt, which Windows draws without smoothing, and
+	// "Trebuchet MS" is substituted by a CJK face. The message font is the face the rest of the desktop uses, so the tour matches it.
+	let (face, charset) = match system_face() {
+		Some((face, charset)) => (face.to_vec(), charset),
+		None => (utf16z("Tahoma"), sys::DEFAULT_CHARSET),
+	};
+	app.body_font = font(8, sys::FW_NORMAL, &face, charset, dpi);
+	app.title_font = font(14, sys::FW_BOLD, &face, charset, dpi);
 	app.band = porchlight_model::art::band(
 		window::scale(window::BAND_WIDTH, dpi) as usize,
 		window::scale(window::CLIENT_HEIGHT, dpi) as usize,

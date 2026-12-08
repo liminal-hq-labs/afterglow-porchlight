@@ -43,6 +43,41 @@ pub const COLOR_GRAYTEXT: usize = 17;
 pub const COLOR_BTNTEXT: usize = 18;
 pub const COLOR_3DHILIGHT: usize = 20;
 pub const SPI_GETHIGHCONTRAST: u32 = 0x0042;
+pub const SPI_GETNONCLIENTMETRICS: u32 = 0x0029;
+
+/// `LOGFONTW`: 92 bytes, with the face name as 32 UTF-16 units.
+#[repr(C)]
+pub struct LogFont {
+	pub height: i32,
+	pub width: i32,
+	pub escapement: i32,
+	pub orientation: i32,
+	pub weight: i32,
+	pub italic: u8,
+	pub underline: u8,
+	pub strike_out: u8,
+	pub charset: u8,
+	pub out_precision: u8,
+	pub clip_precision: u8,
+	pub quality: u8,
+	pub pitch_and_family: u8,
+	pub face: [u16; 32],
+}
+
+/// `NONCLIENTMETRICSW` as Windows NT 5.x and ReactOS 0.4.16 have it (500 bytes, no padded border); the message font is the last field.
+#[repr(C)]
+pub struct NonClientMetrics {
+	pub size: u32,
+	pub widths: [i32; 5],
+	pub caption_font: LogFont,
+	pub small_caption: [i32; 2],
+	pub small_caption_font: LogFont,
+	pub menu: [i32; 2],
+	pub menu_font: LogFont,
+	pub status_font: LogFont,
+	pub message_font: LogFont,
+}
+const _: () = assert!(size_of::<LogFont>() == 92 && size_of::<NonClientMetrics>() == 500);
 
 /// `HIGHCONTRASTW`: `flags` has `HCF_HIGHCONTRASTON` (1) when the system is in a high contrast scheme.
 #[repr(C)]
