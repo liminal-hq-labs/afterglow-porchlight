@@ -306,6 +306,51 @@ pub fn next_page(index: usize, total: usize) -> usize {
 	if index + 1 < total { index + 1 } else { index }
 }
 
+/// Lets one choice apply at a time without losing a click. A choice runs a command that finishes on its own a moment later, so a second
+/// one started at once would race it; a click that arrives meanwhile is kept (the latest one wins) and applies when the first settles.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct ChoiceGate {
+	busy: bool,
+	waiting: Option<usize>,
+}
+
+impl ChoiceGate {
+	pub const fn new() -> Self {
+		Self {
+			busy: false,
+			waiting: None,
+		}
+	}
+
+	/// A click on choice `n`: `Some(n)` when it applies now, `None` when it waits for the one in progress.
+	pub fn click(&mut self, n: usize) -> Option<usize> {
+		if self.busy {
+			self.waiting = Some(n);
+			None
+		} else {
+			self.busy = true;
+			Some(n)
+		}
+	}
+
+	/// Whether a choice is applying.
+	pub fn busy(&self) -> bool {
+		self.busy
+	}
+
+	/// The one in progress has settled: the choice that was clicked meanwhile, which applies now, if there was one.
+	pub fn settle(&mut self) -> Option<usize> {
+		let next = self.waiting.take();
+		self.busy = next.is_some();
+		next
+	}
+
+	/// The choices on show were replaced, so a click that waits no longer names anything.
+	pub fn forget(&mut self) {
+		self.waiting = None;
+	}
+}
+
 /// The previous page, or the same one at the start.
 pub fn previous_page(index: usize) -> usize {
 	index.saturating_sub(1)

@@ -48,6 +48,8 @@ Afterglow Porchlight is a small welcome program for Afterglow for ReactOS, an un
 
 **What is built so far.** The model, the schema, the checker, the paged window with its buttons and keys, the actions, the "Show this at startup" box and the machine, live-disc and safe-mode switches. High contrast is built (WLC-47), and so are the choosers (the colour scheme and pointer set pictures, WLC-50 to WLC-52) and the in-window list of changes (WLC-53). Page images with alt text and the animation are not built yet; the French file is a draft (see `docs/plan.md`). Everything has run under Wine; ReactOS is recorded in the frames folder of the Afterglow fork's journey notes, not here.
 
+**Choosers.** One choice applies at a time, because its command runs on its own for a moment. A click on a picture is marked at once. If a choice is still applying, the click waits and the latest one applies when the first has settled: at least 1.8 seconds after it started, and once the system's `current` value reports it, for up to six seconds more (WLC-59). No click is dropped, at any pace or in either direction along the row. The chooser reads the system again three seconds after the last choice applied, and not before the queue is empty.
+
 ## Interfaces
 
 **Pages file.** One file per language, TOML, a strict subset: tables, arrays of tables, basic and literal strings (including `"""` and `'''` blocks), integers and booleans, and `#` comments. Arrays, inline tables, floats, dates, and dotted or quoted keys are refused with their line. Every table is closed: an unknown key is an error.
