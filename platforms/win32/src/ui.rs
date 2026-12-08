@@ -40,10 +40,15 @@ const ID_ACTION: usize = 200;
 const TIMER_SELFTEST: usize = 1;
 const TIMER_AUTOPLAY: usize = 2;
 const TIMER_PLAY: usize = 3;
-/// A choice applies once: further clicks are ignored until this fires, and the choosers read the system again when the second does.
+/// A choice applies alone: a click meanwhile waits until this fires (the latest one applies then), and the choosers read the system again
+/// when the second timer does.
 const TIMER_UNBUSY: usize = 4;
 const TIMER_REFRESH: usize = 5;
 const BUSY_MS: u32 = 1800;
+/// After `BUSY_MS` the next choice also waits for the system to say the last one took, asking again this often, at most `MAX_POLLS` times
+/// (a command that never shows in the registry holds the queue for six seconds, not for ever).
+const POLL_MS: u32 = 300;
+const MAX_POLLS: u32 = 20;
 const REFRESH_MS: u32 = 3000;
 const PLAY_MS: u32 = 700;
 pub const SELFTEST_MS: u32 = 400;
@@ -81,8 +86,11 @@ pub struct App {
 	images: Vec<(Handle, Handle)>,
 	/// For each chooser of the page on show: what the system says is chosen now, as read or as just applied.
 	current: Vec<Option<String>>,
-	/// A choice was just applied; more clicks wait.
-	busy: bool,
+	/// One choice at a time applies; a click meanwhile waits here for it to settle.
+	gate: window::ChoiceGate,
+	/// The chooser and value that were last applied, until the system reports it, and how many times it was asked.
+	applying: Option<(usize, String)>,
+	polls: u32,
 	/// A text file is on show in place of the page's body and buttons: its text and its path.
 	viewing: Option<(String, String)>,
 	/// The read-only text of that file.
@@ -269,7 +277,9 @@ pub fn new_app(sets: Vec<Pages>, lang: usize, folder: Option<String>, switches: 
 		light: false,
 		images: Vec::new(),
 		current: Vec::new(),
-		busy: false,
+		gate: window::ChoiceGate::new(),
+		applying: None,
+		polls: 0,
 		viewing: None,
 		view_edit: sys::NULL,
 		playing: false,
@@ -398,6 +408,8 @@ fn read_current(app: &mut App) {
 /// Shows a page: its title, and a fresh set of children in Tab order.
 fn show_page(app: &mut App, window: Handle, index: usize) {
 	app.index = index;
+	app.gate.forget();
+	app.applying = None;
 	let page = &app.pages.pages[index];
 	let viewing = app.viewing.is_some();
 	let body = utf16(&window::body_text(&page.body));
@@ -874,28 +886,59 @@ fn redraw_choices(app: &App) {
 	}
 }
 
-/// Carries out the n-th choice of the page: one at a time (clicks while one is applying are ignored), by the chooser's command or by
-/// switching the pointer scheme, and marks it at once; the system is read again a few seconds later.
-fn choose(window: Handle, app: &mut App, n: usize) {
-	if app.busy {
-		return;
-	}
-	let page = app.pages.pages[app.index].clone();
-	let choice = &page.choices[n];
-	let Some(number) = page.choosers.iter().position(|chooser| chooser.id == choice.chooser) else {
-		return;
-	};
-	let chooser = &page.choosers[number];
-	let value = match (&choice.value_light, app.light && chooser.modes) {
+/// The n-th choice of the page: the number of its chooser and the value it sets in the mode on show.
+fn choice_value(app: &App, n: usize) -> Option<(usize, String)> {
+	let page = &app.pages.pages[app.index];
+	let choice = page.choices.get(n)?;
+	let number = page.choosers.iter().position(|chooser| chooser.id == choice.chooser)?;
+	let value = match (&choice.value_light, app.light && page.choosers[number].modes) {
 		(Some(light), true) => light.clone(),
 		_ => choice.value.clone(),
 	};
-	app.busy = true;
-	// SAFETY: this window's own timers.
+	Some((number, value))
+}
+
+/// Whether the system reports the last applied choice as the one in force (true when it has no way to say, or nothing is applying).
+fn system_settled(app: &App) -> bool {
+	let Some((number, value)) = &app.applying else {
+		return true;
+	};
+	app.pages.pages[app.index]
+		.choosers
+		.get(*number)
+		.and_then(|chooser| chooser.current.as_deref())
+		.is_none_or(|spec| apply::current(spec).is_some_and(|read| read.eq_ignore_ascii_case(value)))
+}
+
+/// A click on the n-th choice of the page. One applies at a time; a click while one is applying is marked at once and applies when that one
+/// settles (the latest wins), so no click is lost.
+fn choose(window: Handle, app: &mut App, n: usize) {
+	if let Some(n) = app.gate.click(n) {
+		apply_choice(window, app, n);
+	} else if let Some((number, value)) = choice_value(app, n)
+		&& let Some(slot) = app.current.get_mut(number)
+	{
+		*slot = Some(value);
+		redraw_choices(app);
+	}
+}
+
+/// Carries out the n-th choice of the page, by the chooser's command or by switching the pointer scheme, and marks it at once; the system
+/// is read again a few seconds later.
+fn apply_choice(window: Handle, app: &mut App, n: usize) {
+	// SAFETY: this window's own timers; they end the wait and read the system again, whatever follows.
 	unsafe {
 		sys::SetTimer(window, TIMER_UNBUSY, BUSY_MS, core::ptr::null());
 		sys::SetTimer(window, TIMER_REFRESH, REFRESH_MS, core::ptr::null());
 	}
+	let Some((number, value)) = choice_value(app, n) else {
+		return;
+	};
+	let page = app.pages.pages[app.index].clone();
+	let choice = &page.choices[n];
+	let chooser = &page.choosers[number];
+	app.applying = Some((number, value.clone()));
+	app.polls = 0;
 	let done = match chooser.apply {
 		Apply::Cursors => {
 			let mut names: Vec<&str> = alloc::vec![value.as_str()];
@@ -1193,10 +1236,25 @@ unsafe extern "system" fn procedure(window: Handle, message_id: u32, wparam: usi
 			// SAFETY: the live state of this window.
 			let app = unsafe { &mut *app };
 			if wparam == TIMER_UNBUSY {
-				app.busy = false;
+				if app.polls < MAX_POLLS && !system_settled(app) {
+					app.polls += 1;
+					// SAFETY: this window's own timer, set again to the shorter wait.
+					unsafe { sys::SetTimer(window, TIMER_UNBUSY, POLL_MS, core::ptr::null()) };
+					return 0;
+				}
 				// SAFETY: stops this window's own timer.
 				unsafe { sys::KillTimer(window, TIMER_UNBUSY) };
+				app.applying = None;
+				if let Some(n) = app.gate.settle() {
+					apply_choice(window, app, n);
+				}
 			} else if wparam == TIMER_REFRESH {
+				if app.gate.busy() {
+					// a choice is still applying or waiting: the system would answer with the one before it
+					// SAFETY: this window's own timer, set again.
+					unsafe { sys::SetTimer(window, TIMER_REFRESH, POLL_MS, core::ptr::null()) };
+					return 0;
+				}
 				// SAFETY: stops this window's own timer.
 				unsafe { sys::KillTimer(window, TIMER_REFRESH) };
 				// what the system says now, where it says anything; what was just applied stays marked otherwise

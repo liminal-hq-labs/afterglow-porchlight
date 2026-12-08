@@ -283,3 +283,75 @@ fn play_knows_choices_modes_and_escape() {
 		"\u{201c}Q\u{201d}: p.exe 5 Q"
 	);
 }
+
+#[test]
+fn a_click_while_a_choice_applies_waits_and_is_not_lost() {
+	// the owner's report: clicking back along the row of swatches within two seconds of the last click did nothing
+	let mut gate = ChoiceGate::new();
+	assert_eq!(gate.click(1), Some(1), "the first click applies at once");
+	assert_eq!(gate.click(0), None, "a click on the swatch behind it waits");
+	assert_eq!(gate.settle(), Some(0), "and applies when the first settles");
+	assert_eq!(
+		gate.click(4),
+		None,
+		"the second is still applying, so the next waits too"
+	);
+	assert_eq!(gate.settle(), Some(4));
+	assert_eq!(gate.settle(), None, "nothing is left over");
+	assert_eq!(gate.click(2), Some(2), "and then the gate is free again");
+}
+
+#[test]
+fn only_the_latest_click_that_waits_applies() {
+	let mut gate = ChoiceGate::new();
+	assert_eq!(gate.click(0), Some(0));
+	for n in [1, 2, 3, 2] {
+		assert_eq!(gate.click(n), None);
+	}
+	assert_eq!(
+		gate.settle(),
+		Some(2),
+		"the last click wins and the ones between are dropped"
+	);
+	assert_eq!(gate.settle(), None);
+}
+
+#[test]
+fn a_click_that_waits_is_forgotten_when_the_page_changes() {
+	let mut gate = ChoiceGate::new();
+	assert_eq!(gate.click(3), Some(3));
+	assert_eq!(gate.click(4), None);
+	gate.forget();
+	assert_eq!(gate.settle(), None);
+	assert_eq!(gate.click(1), Some(1));
+}
+
+#[test]
+fn clicks_at_any_pace_in_any_direction_end_on_the_last_swatch() {
+	// the guest run: forward and back along five swatches, 0.3 s to 2.5 s apart, each apply taking 1.8 s to settle
+	let row = [1usize, 2, 1, 0, 4, 3, 0, 2];
+	for gap_ms in [300u32, 600, 1200, 2500] {
+		let mut gate = ChoiceGate::new();
+		let (mut settles_at, mut applied) = (None::<u32>, None);
+		for (i, &n) in row.iter().enumerate() {
+			let now = i as u32 * gap_ms;
+			while let Some(at) = settles_at.filter(|&at| at <= now) {
+				settles_at = gate.settle().map(|next| {
+					applied = Some(next);
+					at + 1800
+				});
+			}
+			if let Some(n) = gate.click(n) {
+				applied = Some(n);
+				settles_at = Some(now + 1800);
+			}
+		}
+		while let Some(at) = settles_at {
+			settles_at = gate.settle().map(|next| {
+				applied = Some(next);
+				at + 1800
+			});
+		}
+		assert_eq!(applied, Some(2), "gap {gap_ms} ms");
+	}
+}

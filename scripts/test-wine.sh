@@ -97,6 +97,12 @@ check "the system scheme source is recorded" grep -q '0x2' <<<"$(cursors /v 'Sch
 expect "going back to the default" 0 /play next,next,next,next,choose:0,close
 check "the default set's name is written" grep -q 'REG_SZ    Afterglow Default' <<<"$(cursors /ve)"
 if grep -q 'afterglow-outline' <<<"$(cursors /v Arrow)"; then echo "FAIL the default's empty slot replaces the Outline arrow" >&2; failures=$((failures + 1)); else echo "ok   the default's empty slot replaces the Outline arrow"; fi
+# Clicks 300 ms apart: the second waits for the first to settle (1.8 s) and then applies, so the last click is the one that stays (it was
+# dropped). The dark steps only pass the time. The set is the default here, so the Outline set can only come from the second click.
+expect "two choices 300 ms apart" 0 /playms 300 /play next,next,next,next,choose:0,choose:1,dark,dark,dark,dark,dark,dark,dark,close
+check "the second click is applied after the first: the Outline set is written" grep -q 'REG_SZ    Afterglow Outline' <<<"$(cursors /ve)"
+expect "one back to the first, 300 ms apart" 0 /playms 300 /play next,next,next,next,choose:1,choose:0,dark,dark,dark,dark,dark,dark,dark,close
+check "the click back wins too: the default set is written" grep -q 'REG_SZ    Afterglow Default' <<<"$(cursors /ve)"
 expect "choosing a colour scheme, light, runs its command" 0 /play next,next,light,choose:1,dark,close
 mkdir -p "$prefix/drive_c/windows"
 printf 'Line one\r\nLine two\r\n' >"$prefix/drive_c/windows/AFTERGLOW-CHANGES.txt"
